@@ -1,0 +1,71 @@
+import 'package:path/path.dart' as path;
+import 'package:sqflite/sqflite.dart';
+
+import '../domain/life_record.dart';
+import 'record_store.dart';
+
+class SqliteStore implements RecordStore {
+  Future<Database>? _database;
+
+  Future<Database> get _db => _database ??= _open();
+
+  Future<Database> _open() async {
+    final directory = await getDatabasesPath();
+    return openDatabase(
+      path.join(directory, 'life_manager.db'),
+      version: 1,
+      onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
+      onCreate: (db, version) async {
+        await db.execute('''
+          CREATE TABLE records (
+            id TEXT PRIMARY KEY NOT NULL,
+            kind TEXT NOT NULL,
+            local_date TEXT NOT NULL,
+            occurred_at TEXT NOT NULL,
+            timezone TEXT NOT NULL,
+            title TEXT NOT NULL,
+            note TEXT NOT NULL,
+            privacy TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+          )
+        ''');
+        await db.execute(
+          'CREATE INDEX records_date_idx ON records(local_date, kind)',
+        );
+        await db.execute(
+          'CREATE TABLE settings (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL)',
+        );
+      },
+    );
+  }
+
+  @override
+  Future<List<LifeRecord>> listRecords() async {
+    final db = await _db;
+    final rows = await db.query('records',
+        orderBy: 'local_date DESC, created_at DESC');
+    return rows.map(LifeRecord.fromMap).toList();
+  }
+
+  @override
+  Future<void> saveRecord(LifeRecord record) async {
+    final db = await _db;
+    await db.insert('records', record.toMap());
+  }
+
+  @override
+  Future<String?> readSetting(String key) async {
+    final db = await _db;
+    final rows = await db.query('settings',
+        columns: ['value'], where: 'key = ?', whereArgs: [key], limit: 1);
+    return rows.isEmpty ? null : rows.first['value'] as String;
+  }
+
+  @override
+  Future<void> writeSetting(String key, String value) async {
+    final db = await _db;
+    await db.insert('settings', {'key': key, 'value': value},
+        conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+}

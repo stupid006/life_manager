@@ -1,43 +1,43 @@
 # Life Manager
 
-个人生活管理系统
+个人生活管理系统：一款功能丰富但使用轻松的个人生活管理 APP。
 
-## 产品定位
+## 产品原则
 
-一款功能丰富但使用轻松的个人生活管理 APP。
+Android 优先、现代 Material 3、本地数据优先、模块化；首页不显示资产或消费金额，不设置技能树或人生评分，不强制打卡，AI 辅助而非强制依赖。
 
-## 功能规划
+## V0.0.1（开发测试版）
 
-- 自定义首页
-- 人生日历
-- 快速记录
-- 生活日记
-- 财务管理
-- 健身记录
-- 日程与待办
-- 人生愿望
-- 月度与年度回顾
-- AI 助手
-- 数据备份与恢复
+本阶段为 Android 框架与交互原型：五栏导航、浅色/深色/跟随系统、文字快速记录、本地 SQLite、月历与基础回顾。财务只提供独立入口，尚未实现真实账本；AI、附件、备份、编辑删除、完整健身/待办/愿望模型均未完成。请勿将测试版作为唯一数据保存位置。
 
-## 设计原则
+当前交付状态以 [开发进度](docs/DEVELOPMENT_PROGRESS.md) 和 [Android CI](https://github.com/stupid006/life_manager/actions/workflows/android-ci.yml) 为准，只有分析、测试、构建实际成功后才算通过。
 
-- Android 优先
-- 现代安卓设计风格
-- 本地数据优先
-- 功能模块化
-- 首页不展示资产
-- 不设置技能树
-- 不强制打卡
-- AI 辅助而非强制依赖
+## 获取 APK
 
-## 技术选型（暂定）
+打开 Android CI，选择成功的 V0.0.1 构建，下载 Artifacts 中的 LifeManager-v0.0.1-debug ZIP，解压 APK 后安装。测试包使用 debug 签名，不是正式发布包；构建产物保留 30 天。
 
-- Flutter
-- Dart
-- SQLite
-- GitHub
+## 开发
 
-## 开发状态
+Flutter 3.32.8 / Dart 3.8 / Java 17 / SQLite。GitHub Actions 提供云端构建，不需要本地环境。开发者如需本地复现：
 
-产品需求设计阶段，尚未开始编码。
+```bash
+bash scripts/bootstrap_android.sh
+flutter pub get
+flutter analyze
+flutter test
+flutter build apk --debug
+```
+
+Android Gradle 包装器及默认资源由固定 Flutter 版本生成；自定义 Android Manifest 和 Kotlin Activity 已纳入版本管理。
+
+## 目录与文档
+
+- lib/core：主题、日期工具
+- lib/domain：记录模型
+- lib/data：存储接口和 SQLite
+- lib/features：各模块页面
+- lib/shared：公共组件
+- test：单元与组件测试
+- [产品需求](docs/PRD.md) · [界面设计](docs/UI_DESIGN.md) · [数据模型](docs/DATA_MODEL.md) · [AI 设计](docs/AI_DESIGN.md) · [路线图](docs/ROADMAP.md) · [Git 规范](docs/GIT_GUIDE.md)
+
+公开仓库：禁止提交真实生活记录、公司资料、密钥、数据库和个人备份。
