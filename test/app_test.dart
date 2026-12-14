@@ -1,0 +1,87 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:life_manager/app.dart';
+import 'package:life_manager/data/record_store.dart';
+import 'package:life_manager/domain/life_record.dart';
+
+class MemoryStore implements RecordStore {
+  final records = <LifeRecord>[];
+  final settings = <String, String>{};
+
+  @override
+  Future<List<LifeRecord>> listRecords() async => List.of(records);
+  @override
+  Future<void> saveRecord(LifeRecord record) async => records.add(record);
+  @override
+  Future<String?> readSetting(String key) async => settings[key];
+  @override
+  Future<void> writeSetting(String key, String value) async {
+    settings[key] = value;
+  }
+}
+
+LifeRecord sample(RecordKind kind, String title, {bool private = false}) =>
+    LifeRecord.create(id: title, kind: kind, date: DateTime.now(),
+        title: title, note: 'test', private: private);
+
+void main() {
+  testWidgets('five destinations, home privacy and record action', (tester) async {
+    final store = MemoryStore();
+    store.records.addAll([
+      sample(RecordKind.diary, '普通日记'),
+      sample(RecordKind.finance, '测试金额 123456'),
+      sample(RecordKind.diary, '私密标题', private: true),
+    ]);
+    await tester.pumpWidget(LifeManagerApp(store: store));
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationDestination), findsNWidgets(5));
+    expect(find.text('普通日记'), findsOneWidget);
+    expect(find.text('测试金额 123456'), findsNothing);
+    expect(find.text('私密标题'), findsNothing);
+    await tester.tap(find.text('日历'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('上个月'), findsOneWidget);
+    await tester.tap(find.text('记录'));
+    await tester.pumpAndSettle();
+    expect(find.text('快速记录'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).first, '新增测试记录');
+    await tester.ensureVisible(find.text('保存记录'));
+    await tester.tap(find.text('保存记录'));
+    await tester.pumpAndSettle();
+    expect(store.records.last.title, '新增测试记录');
+    expect(find.byTooltip('上个月'), findsOneWidget);
+    expect(find.text('新增测试记录'), findsOneWidget);
+    await tester.tap(find.text('回顾'));
+    await tester.pumpAndSettle();
+    expect(find.text('历史记录'), findsOneWidget);
+    await tester.tap(find.text('我的'));
+    await tester.pumpAndSettle();
+    expect(find.text('我的生活空间'), findsOneWidget);
+  });
+
+  testWidgets('theme can switch and reload from stored preference', (tester) async {
+    final store = MemoryStore();
+    await tester.pumpWidget(LifeManagerApp(store: store));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('我的'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('跟随系统'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('深色').last);
+    await tester.pumpAndSettle();
+    expect(store.settings['theme'], 'dark');
+    expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode, ThemeMode.dark);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(LifeManagerApp(store: store));
+    await tester.pumpAndSettle();
+    expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode, ThemeMode.dark);
+  });
+
+  test('record serialization preserves local date and privacy', () {
+    final record = sample(RecordKind.diary, 'example', private: true);
+    final restored = LifeRecord.fromMap(record.toMap());
+    expect(restored.localDate, record.localDate);
+    expect(restored.isPrivate, isTrue);
+    expect(restored.id, record.id);
+  });
+}
