@@ -9,6 +9,37 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 void main() {
   sqfliteFfiInit();
 
+  test('v2 tasks retain completion through database reopening and restoration', () async {
+    final dir = await Directory.systemTemp.createTemp('life_manager_tasks_');
+    final dbPath = path.join(dir.path, 'test.db');
+    final store = SqliteStore(factory: databaseFactoryFfi, databasePath: dbPath);
+    addTearDown(() async {
+      await store.close();
+      await dir.delete(recursive: true);
+    });
+    final old = LifeRecord.create(id: 'legacy-task', kind: RecordKind.task,
+      date: DateTime(2026, 12, 14), title: 'synthetic task', note: '', private: false,
+      details: {'priority': '重要'});
+    await store.saveRecord(old);
+    await store.close();
+    final loaded = (await store.listRecords()).single;
+    expect(loaded.isTaskCompleted, isFalse);
+    final completed = loaded.setTaskCompleted(true);
+    await store.updateRecord(completed);
+    await store.close();
+    final actual = (await store.listRecords()).single;
+    expect(actual.isTaskCompleted, isTrue);
+    expect(actual.details['completed_at'], completed.details['completed_at']);
+    expect(actual.details['priority'], '重要');
+    expect(actual.id, old.id);
+    expect(actual.createdAt, old.createdAt);
+    await store.updateRecord(actual.setTaskCompleted(false));
+    await store.close();
+    final reopened = (await store.listRecords()).single;
+    expect(reopened.isTaskCompleted, isFalse);
+    expect(reopened.details['priority'], '重要');
+  });
+
   test('v1 database migrates without losing records and settings', () async {
     final dir = await Directory.systemTemp.createTemp('life_manager_migration_');
     final dbPath = path.join(dir.path, 'test.db');

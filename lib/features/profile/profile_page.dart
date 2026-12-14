@@ -58,7 +58,7 @@ class ProfilePage extends StatelessWidget {
       const Card(child: ListTile(
         leading: Icon(Icons.info_outline),
         title: Text('Life Manager'),
-        subtitle: Text('V0.0.3 · 测试版'),
+        subtitle: Text('V0.0.4 · 测试版'),
       )),
     ],
   );

@@ -50,13 +50,34 @@ class LifeRecord {
       if (details['sets'] != null) '${details['sets']} 组',
       if (details['reps'] != null) '每组 ${details['reps']} 次',
     ],
-    RecordKind.task => [if (details['priority'] != null) '优先级：${details['priority']}'],
+    RecordKind.task => [
+      isTaskCompleted ? '已完成' : '待办',
+      if (details['priority'] != null) '优先级：${details['priority']}',
+    ],
     RecordKind.wish => [if (details['category'] != null) '分类：${details['category']}'],
     RecordKind.finance => [],
   };
 
   bool get isFinancial => kind == RecordKind.finance;
   bool get isPrivate => privacy == 'private';
+  bool get isTaskCompleted => kind == RecordKind.task &&
+      details['completed_at'] is String &&
+      DateTime.tryParse(details['completed_at'] as String) != null;
+
+  LifeRecord setTaskCompleted(bool completed, {DateTime? at}) {
+    if (kind != RecordKind.task) throw StateError('Only tasks can be completed');
+    if (completed == isTaskCompleted) return this;
+    final stamp = (at ?? DateTime.now()).toUtc().toIso8601String();
+    final updatedDetails = Map<String, Object?>.of(details);
+    if (completed) {
+      updatedDetails['completed_at'] = stamp;
+    } else {
+      updatedDetails.remove('completed_at');
+    }
+    return LifeRecord.fromMap({...toMap(),
+      'updated_at': stamp, 'details': jsonEncode(updatedDetails),
+    });
+  }
 
   Map<String, Object?> toMap() => {
     'id': id,
@@ -110,7 +131,11 @@ class LifeRecord {
       privacy: private ? 'private' : 'local',
       createdAt: createdAt,
       updatedAt: DateTime.now().toUtc().toIso8601String(),
-      details: Map.unmodifiable(details ?? (kind == this.kind ? this.details : const <String, Object?>{})),
+      details: Map.unmodifiable({
+        ...(details ?? (kind == this.kind ? this.details : const <String, Object?>{})),
+        if (kind == RecordKind.task && this.kind == RecordKind.task && isTaskCompleted)
+          'completed_at': this.details['completed_at'],
+      }),
     );
   }
 

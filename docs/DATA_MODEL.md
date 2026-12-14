@@ -13,3 +13,7 @@ SQLite，版本化迁移；UUID 主键，时间戳 UTC，另存发生地本地�
 
 ## V0.0.3 实现约定
 SQLite schema v2 为 records 增加 details TEXT NOT NULL DEFAULT '{}'（JSON），增量 ALTER TABLE 保留 v1 数据。日记 mood/auto_title、训练 weight_grams/sets/reps、计划 priority、愿望 category 按类型保存；训练三项可全部留空，填写则完整校验。此字段为过渡模型，不替代后续独立结构化表；财务未开放。
+
+## V0.0.4 计划完成状态
+
+沿用 schema v2：计划的 `details.completed_at` 为可选 UTC ISO 8601 字符串，存在有效时间表示已完成，缺失表示待办（兼容旧数据）。恢复待办删除此字段；完成/恢复仅改变 details 和 updated_at，保留 ID、创建时间、发生日期和隐私标记。编辑同类型计划保留完成时间，转换为其他类型时不带入完成状态。`local_date` 当前表示计划安排日期，不是精确截止时刻。正式 tasks 表、截止时间和提醒留待后续迁移。

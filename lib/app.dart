@@ -12,6 +12,7 @@ import 'features/record/record_detail.dart';
 import 'features/review/review_page.dart';
 import 'features/privacy/device_auth.dart';
 import 'features/privacy/private_space.dart';
+import 'features/tasks/tasks_page.dart';
 
 class LifeManagerApp extends StatefulWidget {
   const LifeManagerApp({super.key, required this.store, this.deviceAuth});
@@ -28,6 +29,8 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
   bool _loading = true;
   bool _failed = false;
   int _tab = 0;
+  bool _tasksOpen = false;
+  final _pendingTaskIds = <String>{};
   bool _privateUnlocked = false;
   bool _authenticating = false;
   int _privateEpoch = 0;
@@ -132,6 +135,24 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
     }
   }
 
+  Future<void> _toggleTask(LifeRecord record) async {
+    if (_pendingTaskIds.contains(record.id) ||
+        (record.isPrivate && !_privateUnlocked)) return;
+    final current = _records.where((item) => item.id == record.id).firstOrNull;
+    if (current == null || current.kind != RecordKind.task) return;
+    setState(() => _pendingTaskIds.add(record.id));
+    try {
+      await _save(current.setTaskCompleted(!current.isTaskCompleted));
+      _messenger.currentState?.showSnackBar(SnackBar(content:
+        Text(current.isTaskCompleted ? '已恢复为待办' : '计划已完成')));
+    } catch (_) {
+      _messenger.currentState?.showSnackBar(const SnackBar(
+        content: Text('状态保存失败，计划保持原状，请重试。')));
+    } finally {
+      if (mounted) setState(() => _pendingTaskIds.remove(record.id));
+    }
+  }
+
   final _messenger = GlobalKey<ScaffoldMessengerState>();
 
   @override
@@ -152,6 +173,7 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
       }
 
       Future<void> openDetail(LifeRecord record) async {
+        if (_pendingTaskIds.contains(record.id)) return;
         if (record.isPrivate && !_privateUnlocked) {
           await _openPrivate();
           return;
@@ -167,7 +189,9 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
             if (!authorized()) throw StateError('Private session locked');
             await _save(edited);
           });
-        } else {
+        } else if (action == RecordAction.toggleCompletion) {
+          await _toggleTask(record);
+        } else if (action == RecordAction.delete) {
           final confirmed = await confirmDelete(context);
           if (!confirmed || !mounted || !authorized()) return;
           try {
@@ -207,6 +231,24 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
           ),
         );
       }
+      if (_tasksOpen) {
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, result) {
+            if (!didPop) setState(() => _tasksOpen = false);
+          },
+          child: Scaffold(
+            appBar: AppBar(title: const Text('我的计划'),
+              leading: IconButton(tooltip: '返回首页',
+                onPressed: () => setState(() => _tasksOpen = false),
+                icon: const Icon(Icons.arrow_back))),
+            body: SafeArea(child: TasksPage(records: _records,
+              onOpen: openDetail, onToggle: _toggleTask,
+              pendingIds: _pendingTaskIds,
+              onAdd: () => openRecord(kind: RecordKind.task))),
+          ),
+        );
+      }
       final titles = ['首页', '日历', '记录', '回顾', '我的'];
       return Scaffold(
         appBar: AppBar(title: Text(_tab == 0 ? 'Life Manager' : titles[_tab])),
@@ -224,7 +266,9 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
                 children: [
                   HomePage(records: _records,
                     onAdd: (kind) => openRecord(kind: kind), onFinance: openFinance,
-                    onOpen: openDetail),
+                    onOpen: openDetail,
+                    onTasks: () => setState(() => _tasksOpen = true),
+                    onToggleTask: _toggleTask, pendingTaskIds: _pendingTaskIds),
                   CalendarPage(records: _records,
                     onAdd: (date) => openRecord(date: date), onOpen: openDetail),
                   const SizedBox.shrink(),
