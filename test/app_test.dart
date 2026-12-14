@@ -64,12 +64,18 @@ void main() {
     expect(find.byTooltip('上个月'), findsOneWidget);
     await tester.tap(find.text('记录'));
     await tester.pumpAndSettle();
-    expect(find.text('快速记录'), findsOneWidget);
-    await tester.enterText(find.byType(TextFormField).first, '新增测试记录');
+    expect(find.text('记录生活'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byKey(const ValueKey('record-title')), findsNothing);
+    await tester.tap(find.text('平静'));
+    await tester.enterText(find.byKey(const ValueKey('record-note')), '新增测试记录');
     await tester.ensureVisible(find.text('保存记录'));
     await tester.tap(find.text('保存记录'));
     await tester.pumpAndSettle();
     expect(store.records.last.title, '新增测试记录');
+    expect(store.records.last.note, '新增测试记录');
+    expect(store.records.last.details['mood'], '平静');
+    expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.byTooltip('上个月'), findsOneWidget);
     // Calendar uses a lazy ListView; scroll to the selected day's records.
     await tester.scrollUntilVisible(
@@ -119,7 +125,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('编辑'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField).first, '修改标题');
+    await tester.enterText(find.byKey(const ValueKey('record-title')), '修改标题');
     await tester.ensureVisible(find.text('保存记录'));
     await tester.tap(find.text('保存记录'));
     await tester.pumpAndSettle();
@@ -184,6 +190,44 @@ void main() {
     await tester.tap(find.byTooltip('锁定私密空间'));
     await tester.pumpAndSettle();
     expect(find.text('秘密内容'), findsNothing);
+  });
+
+  testWidgets('workout editor persists structured values', (tester) async {
+    final store = MemoryStore();
+    await tester.pumpWidget(LifeManagerApp(store: store));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('记录'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('训练'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('record-title')), '卧推');
+    await tester.enterText(find.byKey(const ValueKey('weight')), '42.5');
+    await tester.enterText(find.byKey(const ValueKey('sets')), '4');
+    await tester.enterText(find.byKey(const ValueKey('reps')), '10');
+    await tester.tap(find.text('保存记录'));
+    await tester.pumpAndSettle();
+    expect(store.records.single.details, {'weight_grams': 42500, 'sets': 4, 'reps': 10});
+  });
+
+  testWidgets('closing dirty editor asks before discarding', (tester) async {
+    final store = MemoryStore();
+    await tester.pumpWidget(LifeManagerApp(store: store));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('记录'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('record-note')), '未保存');
+    await tester.tap(find.byTooltip('关闭记录'));
+    await tester.pumpAndSettle();
+    expect(find.text('放弃未保存的记录？'), findsOneWidget);
+    await tester.tap(find.text('继续记录'));
+    await tester.pumpAndSettle();
+    expect(find.text('未保存'), findsOneWidget);
+    await tester.tap(find.byTooltip('关闭记录'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('放弃'));
+    await tester.pumpAndSettle();
+    expect(store.records, isEmpty);
+    expect(find.byType(NavigationBar), findsOneWidget);
   });
 
   test('record serialization preserves local date and privacy', () {
