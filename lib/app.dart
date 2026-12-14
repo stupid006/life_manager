@@ -8,6 +8,7 @@ import 'features/calendar/calendar_page.dart';
 import 'features/home/home_page.dart';
 import 'features/profile/profile_page.dart';
 import 'features/record/record_sheet.dart';
+import 'features/record/record_detail.dart';
 import 'features/review/review_page.dart';
 
 class LifeManagerApp extends StatefulWidget {
@@ -52,10 +53,14 @@ class _LifeManagerAppState extends State<LifeManagerApp> {
   }
 
   Future<void> _save(LifeRecord record) async {
-    await widget.store.saveRecord(record);
+    if (_records.any((item) => item.id == record.id)) {
+      await widget.store.updateRecord(record);
+    } else {
+      await widget.store.saveRecord(record);
+    }
     if (!mounted) return;
     setState(() {
-      _records = [..._records, record]..sort((a, b) {
+      _records = [..._records.where((item) => item.id != record.id), record]..sort((a, b) {
         final date = b.localDate.compareTo(a.localDate);
         return date == 0 ? b.createdAt.compareTo(a.createdAt) : date;
       });
@@ -91,6 +96,26 @@ class _LifeManagerAppState extends State<LifeManagerApp> {
         showRecordSheet(context, initialKind: kind, initialDate: date, onSave: _save);
       }
 
+      Future<void> openDetail(LifeRecord record) async {
+        final action = await showRecordDetail(context, record);
+        if (!context.mounted || action == null) return;
+        if (action == RecordAction.edit) {
+          await showRecordSheet(context, existing: record, onSave: _save);
+        } else {
+          final confirmed = await confirmDelete(context);
+          if (!confirmed || !mounted) return;
+          try {
+            await widget.store.deleteRecord(record.id);
+            if (mounted) {
+              setState(() => _records = _records.where((item) => item.id != record.id).toList());
+              _messenger.currentState?.showSnackBar(const SnackBar(content: Text('记录已删除')));
+            }
+          } catch (_) {
+            _messenger.currentState?.showSnackBar(const SnackBar(content: Text('删除失败，记录未移除')));
+          }
+        }
+      }
+
       void openFinance() {
         showDialog<void>(context: context, builder: (context) => AlertDialog(
           title: const Text('财务管理'),
@@ -116,11 +141,12 @@ class _LifeManagerAppState extends State<LifeManagerApp> {
                 index: _tab,
                 children: [
                   HomePage(records: _records,
-                    onAdd: (kind) => openRecord(kind: kind), onFinance: openFinance),
+                    onAdd: (kind) => openRecord(kind: kind), onFinance: openFinance,
+                    onOpen: openDetail),
                   CalendarPage(records: _records,
-                    onAdd: (date) => openRecord(date: date)),
+                    onAdd: (date) => openRecord(date: date), onOpen: openDetail),
                   const SizedBox.shrink(),
-                  ReviewPage(records: _records),
+                  ReviewPage(records: _records, onOpen: openDetail),
                   ProfilePage(themeMode: _theme, onThemeChanged: _setTheme,
                     onFinance: openFinance),
                 ],

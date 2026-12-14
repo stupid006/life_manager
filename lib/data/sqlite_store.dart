@@ -5,14 +5,20 @@ import '../domain/life_record.dart';
 import 'record_store.dart';
 
 class SqliteStore implements RecordStore {
+  SqliteStore({DatabaseFactory? factory, String? databasePath})
+      : _factory = factory, _databasePath = databasePath;
+
+  final DatabaseFactory? _factory;
+  final String? _databasePath;
   Future<Database>? _database;
 
   Future<Database> get _db => _database ??= _open();
 
   Future<Database> _open() async {
-    final directory = await getDatabasesPath();
-    return openDatabase(
-      path.join(directory, 'life_manager.db'),
+    final factory = _factory ?? databaseFactory;
+    final location = _databasePath ??
+        path.join(await factory.getDatabasesPath(), 'life_manager.db');
+    return factory.openDatabase(location, options: OpenDatabaseOptions(
       version: 1,
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: (db, version) async {
@@ -37,7 +43,14 @@ class SqliteStore implements RecordStore {
           'CREATE TABLE settings (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL)',
         );
       },
-    );
+    ));
+  }
+
+  Future<void> close() async {
+    final pending = _database;
+    if (pending == null) return;
+    await (await pending).close();
+    _database = null;
   }
 
   @override
@@ -52,6 +65,21 @@ class SqliteStore implements RecordStore {
   Future<void> saveRecord(LifeRecord record) async {
     final db = await _db;
     await db.insert('records', record.toMap());
+  }
+
+  @override
+  Future<void> updateRecord(LifeRecord record) async {
+    final db = await _db;
+    final changed = await db.update('records', record.toMap(),
+        where: 'id = ?', whereArgs: [record.id]);
+    if (changed != 1) throw StateError('Record not found');
+  }
+
+  @override
+  Future<void> deleteRecord(String id) async {
+    final db = await _db;
+    final changed = await db.delete('records', where: 'id = ?', whereArgs: [id]);
+    if (changed != 1) throw StateError('Record not found');
   }
 
   @override

@@ -36,3 +36,12 @@ flutter analyze、flutter test、flutter build apk --debug 全部成功后才可
 - [APK 下载 ZIP](https://github.com/stupid006/life_manager/actions/runs/49249626773/artifacts/16732309577)（需登录 GitHub，2027-01-13 到期）。
 - [PR #2](https://github.com/stupid006/life_manager/pull/2) 已合并，合并提交 `7e982f680e127d6637e5c02ede3dbdf1ffe0e294`。
 - 真机安装、数据库重启持久化、不同屏幕尺寸以及正式签名尚未验证。
+
+## V0.0.2 — 记录管理
+
+- 独立开发分支 feature/v0.0.2-record-management。
+- 首页、日历、回顾共用记录详情入口；编辑保留 ID 和创建时间，支持修改类别、日期、标题、内容与隐私标记；删除前确认。
+- 私密记录在日历中隐藏内容，用户主动确认后可查看和编辑；无密码保护。财务仍不开放。
+- SQLite 保持 schema v1，新增更新与删除操作；Linux CI 增加真实 SQLite 文件关闭重开测试，验证持久化、修改、删除和主题设置。
+- 版本 0.0.2+2，CI 产物名更新。静态检查、测试、编译、合并和真机验收待验证。
+- 仍使用 debug 签名；上一版本若签名不同则无法原地升级。不要卸载含有重要记录的旧版本；备份恢复尚未实现。

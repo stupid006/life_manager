@@ -14,6 +14,15 @@ class MemoryStore implements RecordStore {
   @override
   Future<void> saveRecord(LifeRecord record) async => records.add(record);
   @override
+  Future<void> updateRecord(LifeRecord record) async {
+    final index = records.indexWhere((item) => item.id == record.id);
+    records[index] = record;
+  }
+  @override
+  Future<void> deleteRecord(String id) async {
+    records.removeWhere((item) => item.id == id);
+  }
+  @override
   Future<String?> readSetting(String key) async => settings[key];
   @override
   Future<void> writeSetting(String key, String value) async {
@@ -86,6 +95,39 @@ void main() {
     await tester.pumpWidget(LifeManagerApp(store: store));
     await tester.pumpAndSettle();
     expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode, ThemeMode.dark);
+  });
+
+  testWidgets('edit keeps identity and delete requires confirmation', (tester) async {
+    final store = MemoryStore();
+    store.records.add(sample(RecordKind.diary, '原始标题'));
+    await tester.pumpWidget(LifeManagerApp(store: store));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('原始标题'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('编辑'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, '修改标题');
+    await tester.ensureVisible(find.text('保存记录'));
+    await tester.tap(find.text('保存记录'));
+    await tester.pumpAndSettle();
+    expect(store.records.single.id, '原始标题');
+    expect(store.records.single.title, '修改标题');
+    expect(find.text('修改标题'), findsOneWidget);
+    await tester.tap(find.text('修改标题'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('删除'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    expect(store.records, hasLength(1));
+    await tester.tap(find.text('修改标题'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('删除'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('确认删除'));
+    await tester.pumpAndSettle();
+    expect(store.records, isEmpty);
+    expect(find.text('修改标题'), findsNothing);
   });
 
   test('record serialization preserves local date and privacy', () {

@@ -68,6 +68,32 @@ class LifeRecord {
     updatedAt: map['updated_at'] as String,
   );
 
+  LifeRecord edit({
+    required RecordKind kind,
+    required DateTime date,
+    required String title,
+    required String note,
+    required bool private,
+  }) {
+    final changedDate = dateKey(date) != localDate;
+    final previousOffset = Duration(minutes: int.parse(timezone));
+    final originalLocal = DateTime.parse(occurredAt).add(previousOffset);
+    final occurred = DateTime(date.year, date.month, date.day,
+        originalLocal.hour, originalLocal.minute, originalLocal.second);
+    return LifeRecord(
+      id: id,
+      kind: kind,
+      localDate: changedDate ? dateKey(date) : localDate,
+      occurredAt: changedDate ? occurred.toUtc().toIso8601String() : occurredAt,
+      timezone: changedDate ? occurred.timeZoneOffset.inMinutes.toString() : timezone,
+      title: title.trim(),
+      note: note.trim(),
+      privacy: private ? 'private' : 'local',
+      createdAt: createdAt,
+      updatedAt: DateTime.now().toUtc().toIso8601String(),
+    );
+  }
+
   factory LifeRecord.create({
     required String id,
     required RecordKind kind,

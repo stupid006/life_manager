@@ -5,9 +5,11 @@ import '../../domain/life_record.dart';
 import '../../shared/section_widgets.dart';
 
 class CalendarPage extends StatefulWidget {
-  const CalendarPage({super.key, required this.records, required this.onAdd});
+  const CalendarPage({super.key, required this.records, required this.onAdd,
+    required this.onOpen});
   final List<LifeRecord> records;
   final ValueChanged<DateTime> onAdd;
+  final ValueChanged<LifeRecord> onOpen;
 
   @override
   State<CalendarPage> createState() => _CalendarPageState();
@@ -89,7 +91,7 @@ class _CalendarPageState extends State<CalendarPage> {
           action: '添加记录',
           onPressed: () => widget.onAdd(_selected),
         ),
-        for (final record in selectedRecords) RecordTile(record),
+        for (final record in selectedRecords) RecordTile(record, onOpen: widget.onOpen),
       ],
     );
   }
