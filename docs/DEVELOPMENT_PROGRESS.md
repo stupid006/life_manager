@@ -6,13 +6,13 @@
 
 | 项目 | 状态 |
 | --- | --- |
-| Flutter 项目、模块目录、Android 启动配置 | 源码已提交，待 CI 验证 |
-| Material 3、中文、五栏导航、主题 | 已实现，待 CI 验证 |
-| 首页财务隔离 | 已实现过滤，待测试 |
-| 记录底部面板、日期、文字表单、月历、回顾 | 基础实现，待测试 |
+| Flutter 项目、模块目录、Android 启动配置 | CI 初始化成功 |
+| Material 3、中文、五栏导航、主题 | 已实现，静态分析和组件测试通过 |
+| 首页财务隔离 | 首页隐私过滤测试通过 |
+| 记录底部面板、日期、文字表单、月历、回顾 | 基础实现，组件测试通过 |
 | 本地 SQLite v1、主题设置 | 已实现，待真机持久化验证 |
-| GitHub Actions 静态检查、测试、APK | 已配置，等待实际运行结果 |
-| 合并 main、APK 交付 | 未完成 |
+| GitHub Actions 静态检查、测试、APK | CI 全部通过，APK 已上传 |
+| 合并 main、APK 交付 | PR #2 已合并，CI 安装包已上传；真机待验收 |
 
 ## 实现取舍
 
@@ -27,3 +27,12 @@
 ## 验证门槛
 
 flutter analyze、flutter test、flutter build apk --debug 全部成功后才可合并。真实安卓设备安装、重启持久化、长文本与不同屏幕尺寸需要额外真机验收。不得将未验证事项标记完成。
+
+## CI 验证记录（2026-12-14）
+
+- 验证提交：`1e38ec34542cd529f081eb161e831fab815d20ca`。
+- [PR CI](https://github.com/stupid006/life_manager/actions/runs/49249626773)：初始化、依赖解析、静态分析、3 项自动化测试、debug APK 构建、校验文件生成、产物上传均成功。
+- 第一轮修复两处控制流 lint；第二轮修正日历惰性列表测试的滚动操作；第三轮通过。
+- [APK 下载 ZIP](https://github.com/stupid006/life_manager/actions/runs/49249626773/artifacts/16732309577)（需登录 GitHub，2027-01-13 到期）。
+- [PR #2](https://github.com/stupid006/life_manager/pull/2) 已合并，合并提交 `7e982f680e127d6637e5c02ede3dbdf1ffe0e294`。
+- 真机安装、数据库重启持久化、不同屏幕尺寸以及正式签名尚未验证。
