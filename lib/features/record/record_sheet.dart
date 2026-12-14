@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../core/date_utils.dart';
 import '../../domain/life_record.dart';
 
 Future<void> showRecordEditor(
@@ -127,7 +126,9 @@ class _RecordEditorState extends State<RecordEditor> {
 
   Future<void> _save() async {
     if (_saving || _kind == RecordKind.finance ||
-        !_form.currentState!.validate()) return;
+        !_form.currentState!.validate()) {
+      return;
+    }
     final title = _title.text.trim();
     final note = _note.text.trim();
     final autoTitle = _kind == RecordKind.diary && (!_showTitle || title.isEmpty);
@@ -355,6 +356,10 @@ class _RecordEditorState extends State<RecordEditor> {
                     )),
                 ]),
                 const SizedBox(height: 24),
+                if (_error != null) ...[
+                  Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
+                  const SizedBox(height: 12),
+                ],
                 ..._specific(),
                 if (_kind != RecordKind.finance) ...[
                   const SizedBox(height: 14),
@@ -368,8 +373,6 @@ class _RecordEditorState extends State<RecordEditor> {
                     onChanged: _saving ? null : (value) => _change(() => _private = value),
                   ),
                 ],
-                if (_error != null)
-                  Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
               ],
             )),
           ),
