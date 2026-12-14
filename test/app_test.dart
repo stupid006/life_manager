@@ -80,7 +80,7 @@ void main() {
     expect(find.text('记录生活'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.byKey(const ValueKey('record-title')), findsNothing);
-    await tester.tap(find.text('平静'));
+    await tester.tap(find.widgetWithText(ChoiceChip, '平静'));
     await tester.enterText(find.byKey(const ValueKey('record-note')), '新增测试记录');
     await tester.ensureVisible(find.text('保存记录'));
     await tester.tap(find.text('保存记录'));

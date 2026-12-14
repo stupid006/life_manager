@@ -59,7 +59,9 @@ void main() {
     expect(files.calls, 0);
     auth.allowed = true;
     await tester.tap(find.text('导出备份'));
-    await tester.pumpAndSettle();
+    // The busy indicator intentionally animates while the confirmation is open.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(files.calls, 0);
     expect(find.text('导出全部记录？'), findsOneWidget);
     await tester.tap(find.text('继续'));
@@ -83,12 +85,14 @@ void main() {
       sample(RecordKind.diary, 'existing'), sample(RecordKind.diary, 'new'),
     ]);
     await tester.tap(find.text('从文件恢复'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();
     expect(store.records, hasLength(1));
     await tester.tap(find.text('从文件恢复'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('继续'));
     await tester.pumpAndSettle();
     expect(store.records, hasLength(2));
