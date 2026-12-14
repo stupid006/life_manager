@@ -166,8 +166,15 @@ void main() {
   testWidgets('editing completed task keeps completion and type change clears it', (tester) async {
     final original = task('编辑计划').setTaskCompleted(true);
     LifeRecord? saved;
-    await tester.pumpWidget(MaterialApp(home: RecordEditor(existing: original,
-      onSave: (record) async { saved = record; })));
+    Future<void> openEditor() async {
+      await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) =>
+        Scaffold(body: TextButton(onPressed: () => showRecordEditor(context,
+          existing: original, onSave: (record) async { saved = record; }),
+          child: const Text('open'))))));
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+    }
+    await openEditor();
     await tester.enterText(find.byKey(const ValueKey('record-title')), '修改事项');
     await tester.tap(find.text('保存记录'));
     await tester.pumpAndSettle();
@@ -175,8 +182,7 @@ void main() {
     expect(saved!.details['completed_at'], original.details['completed_at']);
     expect(saved!.title, '修改事项');
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpWidget(MaterialApp(home: RecordEditor(existing: original,
-      onSave: (record) async { saved = record; })));
+    await openEditor();
     await tester.tap(find.text('愿望'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('保存记录'));

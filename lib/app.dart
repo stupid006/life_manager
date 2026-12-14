@@ -137,7 +137,9 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
 
   Future<void> _toggleTask(LifeRecord record) async {
     if (_pendingTaskIds.contains(record.id) ||
-        (record.isPrivate && !_privateUnlocked)) return;
+        (record.isPrivate && !_privateUnlocked)) {
+      return;
+    }
     final current = _records.where((item) => item.id == record.id).firstOrNull;
     if (current == null || current.kind != RecordKind.task) return;
     setState(() => _pendingTaskIds.add(record.id));
