@@ -53,7 +53,9 @@ class _RecordSheetState extends State<RecordSheet> {
 
   Future<void> _save() async {
     if (_saving || _kind == RecordKind.finance ||
-        !_form.currentState!.validate()) return;
+        !_form.currentState!.validate()) {
+      return;
+    }
     setState(() { _saving = true; _error = null; });
     try {
       await widget.onSave(LifeRecord.create(
@@ -66,10 +68,12 @@ class _RecordSheetState extends State<RecordSheet> {
       ));
       if (mounted) Navigator.pop(context);
     } catch (_) {
-      if (mounted) setState(() {
-        _error = '保存失败，输入已保留，请重试。';
-        _saving = false;
-      });
+      if (mounted) {
+        setState(() {
+          _error = '保存失败，输入已保留，请重试。';
+          _saving = false;
+        });
+      }
     }
   }
 
