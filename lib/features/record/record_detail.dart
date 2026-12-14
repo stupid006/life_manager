@@ -17,6 +17,10 @@ Future<RecordAction?> showRecordDetail(BuildContext context, LifeRecord record, 
         mainAxisSize: MainAxisSize.min,
         children: [
           Text('${record.localDate} · ${record.kind.label}'),
+          if (record.detailLabels.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, children: [for (final label in record.detailLabels) Chip(label: Text(label))]),
+          ],
           const SizedBox(height: 12),
           SelectableText(record.note.isEmpty ? '暂无备注' : record.note),
         ],

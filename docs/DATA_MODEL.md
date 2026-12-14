@@ -9,3 +9,7 @@ SQLite，版本化迁移；UUID 主键，时间戳 UTC，另存发生地本地�
 - attachments(id, record_id, local_path, mime_type)
 - settings(key, value)
 金额使用整数最小货币单位；转账不计入收支，账户不同且同币种，原子写入。余额快照是独立观察值，不与流水重复累计。外键及日期索引；删除、备份恢复使用事务。备份包含 schema_version、数据与附件清单，恢复先校验。禁止真实数据进入 Git。
+
+
+## V0.0.3 实现约定
+SQLite schema v2 为 records 增加 details TEXT NOT NULL DEFAULT '{}'（JSON），增量 ALTER TABLE 保留 v1 数据。日记 mood/auto_title、训练 weight_grams/sets/reps、计划 priority、愿望 category 按类型保存；训练三项可全部留空，填写则完整校验。此字段为过渡模型，不替代后续独立结构化表；财务未开放。

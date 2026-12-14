@@ -19,7 +19,12 @@ class SqliteStore implements RecordStore {
     final location = _databasePath ??
         path.join(await factory.getDatabasesPath(), 'life_manager.db');
     return factory.openDatabase(location, options: OpenDatabaseOptions(
-      version: 1,
+      version: 2,
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute("ALTER TABLE records ADD COLUMN details TEXT NOT NULL DEFAULT '{}'");
+        }
+      },
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: (db, version) async {
         await db.execute('''
@@ -33,7 +38,8 @@ class SqliteStore implements RecordStore {
             note TEXT NOT NULL,
             privacy TEXT NOT NULL,
             created_at TEXT NOT NULL,
-            updated_at TEXT NOT NULL
+            updated_at TEXT NOT NULL,
+            details TEXT NOT NULL DEFAULT '{}'
           )
         ''');
         await db.execute(

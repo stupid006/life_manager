@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
 import '../core/date_utils.dart';
@@ -26,6 +28,7 @@ class LifeRecord {
     required this.createdAt,
     required this.updatedAt,
     this.privacy = 'local',
+    this.details = const {},
   });
 
   final String id;
@@ -38,6 +41,19 @@ class LifeRecord {
   final String createdAt;
   final String updatedAt;
   final String privacy;
+  final Map<String, Object?> details;
+
+  List<String> get detailLabels => switch (kind) {
+    RecordKind.diary => [if (details['mood'] != null) '心情：${details['mood']}'],
+    RecordKind.workout => [
+      if (details['weight_grams'] is int) '${(details['weight_grams'] as int) / 1000} kg',
+      if (details['sets'] != null) '${details['sets']} 组',
+      if (details['reps'] != null) '每组 ${details['reps']} 次',
+    ],
+    RecordKind.task => [if (details['priority'] != null) '优先级：${details['priority']}'],
+    RecordKind.wish => [if (details['category'] != null) '分类：${details['category']}'],
+    RecordKind.finance => [],
+  };
 
   bool get isFinancial => kind == RecordKind.finance;
   bool get isPrivate => privacy == 'private';
@@ -53,6 +69,7 @@ class LifeRecord {
     'privacy': privacy,
     'created_at': createdAt,
     'updated_at': updatedAt,
+    'details': jsonEncode(details),
   };
 
   factory LifeRecord.fromMap(Map<String, Object?> map) => LifeRecord(
@@ -66,6 +83,7 @@ class LifeRecord {
     privacy: map['privacy'] as String,
     createdAt: map['created_at'] as String,
     updatedAt: map['updated_at'] as String,
+    details: Map<String, Object?>.from(jsonDecode(map['details'] as String? ?? '{}') as Map),
   );
 
   LifeRecord edit({
@@ -74,6 +92,7 @@ class LifeRecord {
     required String title,
     required String note,
     required bool private,
+    Map<String, Object?>? details,
   }) {
     final changedDate = dateKey(date) != localDate;
     final previousOffset = Duration(minutes: int.parse(timezone));
@@ -91,6 +110,7 @@ class LifeRecord {
       privacy: private ? 'private' : 'local',
       createdAt: createdAt,
       updatedAt: DateTime.now().toUtc().toIso8601String(),
+      details: Map.unmodifiable(details ?? (kind == this.kind ? this.details : const <String, Object?>{})),
     );
   }
 
@@ -101,6 +121,7 @@ class LifeRecord {
     required String title,
     required String note,
     required bool private,
+    Map<String, Object?>? details,
   }) {
     final now = DateTime.now();
     final occurred = DateTime(date.year, date.month, date.day,
@@ -117,6 +138,7 @@ class LifeRecord {
       privacy: private ? 'private' : 'local',
       createdAt: stamp,
       updatedAt: stamp,
+      details: Map.unmodifiable(details ?? const <String, Object?>{}),
     );
   }
 }

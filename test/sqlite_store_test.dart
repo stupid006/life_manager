@@ -9,6 +9,35 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 void main() {
   sqfliteFfiInit();
 
+  test('v1 database migrates without losing records and settings', () async {
+    final dir = await Directory.systemTemp.createTemp('life_manager_migration_');
+    final dbPath = path.join(dir.path, 'test.db');
+    final db = await databaseFactoryFfi.openDatabase(dbPath,
+        options: OpenDatabaseOptions(version: 1, onCreate: (db, version) async {
+      await db.execute('CREATE TABLE records (id TEXT PRIMARY KEY NOT NULL, kind TEXT NOT NULL, local_date TEXT NOT NULL, occurred_at TEXT NOT NULL, timezone TEXT NOT NULL, title TEXT NOT NULL, note TEXT NOT NULL, privacy TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)');
+      await db.execute('CREATE TABLE settings (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL)');
+    }));
+    final old = LifeRecord.create(id: 'old', kind: RecordKind.diary,
+        date: DateTime(2026, 1, 1), title: 'old title', note: 'old note', private: true);
+    await db.insert('records', old.toMap()..remove('details'));
+    await db.insert('settings', {'key': 'theme', 'value': 'dark'});
+    await db.close();
+    final store = SqliteStore(factory: databaseFactoryFfi, databasePath: dbPath);
+    addTearDown(() async {
+      await store.close();
+      await dir.delete(recursive: true);
+    });
+    final loaded = (await store.listRecords()).single;
+    expect(loaded.id, old.id);
+    expect(loaded.note, old.note);
+    expect(loaded.isPrivate, isTrue);
+    expect(loaded.details, isEmpty);
+    expect(await store.readSetting('theme'), 'dark');
+    await store.updateRecord(loaded.edit(kind: loaded.kind, date: DateTime(2026, 1, 1),
+        title: loaded.title, note: loaded.note, private: true, details: {'mood': '平静'}));
+    expect((await store.listRecords()).single.details['mood'], '平静');
+  });
+
   test('SQLite records and settings survive reopening, edits and deletion', () async {
     final dir = await Directory.systemTemp.createTemp('life_manager_test_');
     final dbPath = path.join(dir.path, 'test.db');
@@ -30,7 +59,7 @@ void main() {
     expect(await store.readSetting('theme'), 'dark');
     final edited = original.edit(
       kind: RecordKind.wish, date: DateTime(2026, 1, 2),
-      title: 'edited', note: 'note', private: true,
+      title: 'edited', note: 'note', private: true, details: {'category': '旅行'},
     );
     await store.updateRecord(edited);
     await store.close();
@@ -42,6 +71,7 @@ void main() {
     expect(actual.kind, RecordKind.wish);
     expect(actual.isPrivate, isTrue);
     expect(actual.title, 'edited');
+    expect(actual.details['category'], '旅行');
     await store.deleteRecord(actual.id);
     await store.close();
     store = open();

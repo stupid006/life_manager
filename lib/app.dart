@@ -148,7 +148,7 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
     themeMode: _theme,
     home: Builder(builder: (context) {
       void openRecord({RecordKind? kind, DateTime? date}) {
-        showRecordSheet(context, initialKind: kind, initialDate: date, onSave: _save);
+        showRecordEditor(context, initialKind: kind, initialDate: date, onSave: _save);
       }
 
       Future<void> openDetail(LifeRecord record) async {
@@ -163,7 +163,10 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
             allowPrivate: _privateUnlocked);
         if (!context.mounted || action == null || !authorized()) return;
         if (action == RecordAction.edit) {
-          await showRecordSheet(context, existing: record, onSave: _save);
+          await showRecordEditor(context, existing: record, onSave: (edited) async {
+            if (!authorized()) throw StateError('Private session locked');
+            await _save(edited);
+          });
         } else {
           final confirmed = await confirmDelete(context);
           if (!confirmed || !mounted || !authorized()) return;
