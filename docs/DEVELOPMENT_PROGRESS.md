@@ -64,4 +64,11 @@ flutter analyze、flutter test、flutter build apk --debug 全部成功后才可
 - 按用户反馈，取消底部弹窗，改全屏独立编辑器；顶部保存、返回原页面、未保存修改退出确认。
 - 日记正文优先、心情、可选标题（自动摘要）；训练动作/重量/组次、计划优先级、愿望分类；详情显示对应数据。财务仍未开放，附件/录音不提供虚假按钮。
 - SQLite v2 增量迁移及旧记录保留测试；私密编辑继承系统身份验证和失焦锁定。仍未加密数据库；debug 签名升级仍有风险。
-- 已编码，静态分析、自动化测试、APK、合并及真机体验待验证。
+- 静态分析、自动化测试、APK 编译和上传已通过，PR #4 已合并；真机体验待验证。
+
+### V0.0.3 CI 验证结果
+- 验证提交 `0f4dc7d5b03f57c473ae7c07e6a85a3763101ad6`；第一轮修正未使用 import 和控制流 lint。
+- [PR CI](https://github.com/stupid006/life_manager/actions/runs/49323947492)：全部步骤通过，包含 v1→v2 数据库迁移测试。
+- [下载 APK ZIP](https://github.com/stupid006/life_manager/actions/runs/49323947492/artifacts/16772513715)，2027-01-13 到期。
+- PR #4 合并提交 `abb903db068b192a7635e1e253a47feaaae8bc1b`。
+- 真机体验、签名兼容性和升级数据保留待验证；财务账本、附件、录音、数据库加密尚未实现。
