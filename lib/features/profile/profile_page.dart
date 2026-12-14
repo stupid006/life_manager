@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key, required this.themeMode,
-    required this.onThemeChanged, required this.onFinance});
+    required this.onThemeChanged, required this.onFinance,
+    required this.onPrivate, required this.authenticating});
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeChanged;
   final VoidCallback onFinance;
+  final VoidCallback onPrivate;
+  final bool authenticating;
 
   @override
   Widget build(BuildContext context) => ListView(
@@ -33,6 +36,14 @@ class ProfilePage extends StatelessWidget {
         subtitle: const Text('独立模块 · 尚未开放'),
         trailing: const Icon(Icons.chevron_right),
         onTap: onFinance,
+      )),
+      Card(child: ListTile(
+        leading: const Icon(Icons.lock_outline),
+        title: const Text('私密空间'),
+        subtitle: const Text('使用手机身份验证查看私密记录'),
+        trailing: authenticating ? const SizedBox(width: 24, height: 24,
+            child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.chevron_right),
+        onTap: authenticating ? null : onPrivate,
       )),
       const Card(child: ListTile(
         leading: Icon(Icons.lock_outline),

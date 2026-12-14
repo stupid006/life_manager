@@ -10,26 +10,80 @@ import 'features/profile/profile_page.dart';
 import 'features/record/record_sheet.dart';
 import 'features/record/record_detail.dart';
 import 'features/review/review_page.dart';
+import 'features/privacy/device_auth.dart';
+import 'features/privacy/private_space.dart';
 
 class LifeManagerApp extends StatefulWidget {
-  const LifeManagerApp({super.key, required this.store});
+  const LifeManagerApp({super.key, required this.store, this.deviceAuth});
   final RecordStore store;
+  final DeviceAuth? deviceAuth;
 
   @override
   State<LifeManagerApp> createState() => _LifeManagerAppState();
 }
 
-class _LifeManagerAppState extends State<LifeManagerApp> {
+class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObserver {
   ThemeMode _theme = ThemeMode.system;
   List<LifeRecord> _records = [];
   bool _loading = true;
   bool _failed = false;
   int _tab = 0;
+  bool _privateUnlocked = false;
+  bool _authenticating = false;
+  int _privateEpoch = 0;
+  late final DeviceAuth _deviceAuth = widget.deviceAuth ?? AndroidDeviceAuth();
+  final _navigator = GlobalKey<NavigatorState>();
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed && _privateUnlocked) {
+      _lockPrivate();
+    }
+  }
+
+  void _lockPrivate() {
+    if (!_privateUnlocked) return;
+    _privateEpoch++;
+    setState(() => _privateUnlocked = false);
+    _navigator.currentState?.popUntil((route) => route.isFirst);
+  }
+
+  Future<void> _openPrivate() async {
+    if (_authenticating || _privateUnlocked) return;
+    setState(() => _authenticating = true);
+    bool authenticated = false;
+    try {
+      authenticated = await _deviceAuth.authenticate();
+    } catch (_) {
+      // Authentication errors must never grant access.
+    }
+    if (!mounted) return;
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    final allowed = authenticated &&
+        (lifecycle == null || lifecycle == AppLifecycleState.resumed);
+    setState(() {
+      _authenticating = false;
+      _privateUnlocked = allowed;
+      if (allowed) _privateEpoch++;
+    });
+    if (!allowed) {
+      _messenger.currentState?.showSnackBar(const SnackBar(
+        content: Text('未通过身份验证。请先设置手机锁屏密码或指纹，再试一次。'),
+      ));
+    }
   }
 
   Future<void> _load() async {
@@ -85,6 +139,7 @@ class _LifeManagerAppState extends State<LifeManagerApp> {
     title: 'Life Manager',
     debugShowCheckedModeBanner: false,
     scaffoldMessengerKey: _messenger,
+    navigatorKey: _navigator,
     locale: const Locale('zh', 'CN'),
     supportedLocales: const [Locale('zh', 'CN'), Locale('en')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -97,13 +152,21 @@ class _LifeManagerAppState extends State<LifeManagerApp> {
       }
 
       Future<void> openDetail(LifeRecord record) async {
-        final action = await showRecordDetail(context, record);
-        if (!context.mounted || action == null) return;
+        if (record.isPrivate && !_privateUnlocked) {
+          await _openPrivate();
+          return;
+        }
+        final epoch = _privateEpoch;
+        bool authorized() => !record.isPrivate ||
+            (_privateUnlocked && _privateEpoch == epoch);
+        final action = await showRecordDetail(context, record,
+            allowPrivate: _privateUnlocked);
+        if (!context.mounted || action == null || !authorized()) return;
         if (action == RecordAction.edit) {
           await showRecordSheet(context, existing: record, onSave: _save);
         } else {
           final confirmed = await confirmDelete(context);
-          if (!confirmed || !mounted) return;
+          if (!confirmed || !mounted || !authorized()) return;
           try {
             await widget.store.deleteRecord(record.id);
             if (mounted) {
@@ -125,6 +188,22 @@ class _LifeManagerAppState extends State<LifeManagerApp> {
         ));
       }
 
+      if (_privateUnlocked) {
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, result) {
+            if (!didPop) _lockPrivate();
+          },
+          child: Scaffold(
+            appBar: AppBar(
+              title: const Text('私密空间'),
+              leading: IconButton(tooltip: '锁定私密空间',
+                  onPressed: _lockPrivate, icon: const Icon(Icons.lock_outline)),
+            ),
+            body: SafeArea(child: PrivateSpace(records: _records, onOpen: openDetail)),
+          ),
+        );
+      }
       final titles = ['首页', '日历', '记录', '回顾', '我的'];
       return Scaffold(
         appBar: AppBar(title: Text(_tab == 0 ? 'Life Manager' : titles[_tab])),
@@ -148,7 +227,8 @@ class _LifeManagerAppState extends State<LifeManagerApp> {
                   const SizedBox.shrink(),
                   ReviewPage(records: _records, onOpen: openDetail),
                   ProfilePage(themeMode: _theme, onThemeChanged: _setTheme,
-                    onFinance: openFinance),
+                    onFinance: openFinance, onPrivate: _openPrivate,
+                    authenticating: _authenticating),
                 ],
               ),
         ),

@@ -4,23 +4,10 @@ import '../../domain/life_record.dart';
 
 enum RecordAction { edit, delete }
 
-Future<RecordAction?> showRecordDetail(BuildContext context, LifeRecord record) async {
-  if (record.isFinancial) return null;
-  if (record.isPrivate) {
-    final reveal = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('查看私密记录？'),
-        content: const Text('内容将在当前屏幕显示。私密标记不是密码保护。'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('取消')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('查看')),
-        ],
-      ),
-    );
-    if (reveal != true || !context.mounted) return null;
-  }
-  if (!context.mounted) return null;
+Future<RecordAction?> showRecordDetail(BuildContext context, LifeRecord record, {
+  required bool allowPrivate,
+}) async {
+  if (record.isFinancial || (record.isPrivate && !allowPrivate)) return null;
   return showDialog<RecordAction>(
     context: context,
     builder: (context) => AlertDialog(

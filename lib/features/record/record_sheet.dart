@@ -149,7 +149,7 @@ class _RecordSheetState extends State<RecordSheet> {
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('私密记录'),
-                  subtitle: const Text('列表中隐藏内容；不是加密或密码保护'),
+                  subtitle: const Text('隐藏于普通列表，需设备验证查看；数据库尚未加密'),
                   value: _private,
                   onChanged: _saving ? null : (value) => setState(() => _private = value),
                 ),
