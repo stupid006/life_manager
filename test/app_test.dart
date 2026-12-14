@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:life_manager/app.dart';
 import 'package:life_manager/data/record_store.dart';
 import 'package:life_manager/domain/life_record.dart';
+import 'package:life_manager/features/calendar/calendar_page.dart';
 
 class MemoryStore implements RecordStore {
   final records = <LifeRecord>[];
@@ -50,6 +51,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(store.records.last.title, '新增测试记录');
     expect(find.byTooltip('上个月'), findsOneWidget);
+    // Calendar uses a lazy ListView; scroll to the selected day's records.
+    await tester.scrollUntilVisible(
+      find.text('新增测试记录'),
+      180,
+      scrollable: find.descendant(
+        of: find.byType(CalendarPage),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.pumpAndSettle();
     expect(find.text('新增测试记录'), findsOneWidget);
     await tester.tap(find.text('回顾'));
     await tester.pumpAndSettle();
