@@ -10,10 +10,12 @@ class HomePage extends StatelessWidget {
     required this.records,
     required this.onAdd,
     required this.onFinance,
+    required this.onOpen,
   });
   final List<LifeRecord> records;
   final ValueChanged<RecordKind> onAdd;
   final VoidCallback onFinance;
+  final ValueChanged<LifeRecord> onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +56,7 @@ class HomePage extends StatelessWidget {
             ),
           ),
         ),
-        for (final task in tasks.take(3)) RecordTile(task),
+        for (final task in tasks.take(3)) RecordTile(task, onOpen: onOpen),
         const SectionTitle('快捷入口'),
         Wrap(
           spacing: 8,
@@ -76,7 +78,7 @@ class HomePage extends StatelessWidget {
           action: '写下第一条日记',
           onPressed: () => onAdd(RecordKind.diary),
         ),
-        for (final record in recent) RecordTile(record),
+        for (final record in recent) RecordTile(record, onOpen: onOpen),
       ],
     );
   }

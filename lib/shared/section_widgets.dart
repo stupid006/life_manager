@@ -48,32 +48,23 @@ class EmptyCard extends StatelessWidget {
 }
 
 class RecordTile extends StatelessWidget {
-  const RecordTile(this.record, {super.key});
+  const RecordTile(this.record, {super.key, required this.onOpen});
   final LifeRecord record;
+  final ValueChanged<LifeRecord> onOpen;
 
   @override
   Widget build(BuildContext context) {
     final hidden = record.isFinancial || record.isPrivate;
     return Card(
       child: ListTile(
-        leading: Icon(record.kind.icon),
-        title: Text(hidden ? record.kind.label : record.title),
+        leading: Icon(record.isPrivate ? Icons.lock_outline : record.kind.icon),
+        title: Text(hidden ? record.kind.label : record.title,
+            maxLines: 2, overflow: TextOverflow.ellipsis),
         subtitle: Text(hidden
             ? '${record.localDate} · 内容已隐藏'
             : '${record.localDate} · ${record.kind.label}'),
-        onTap: hidden ? null : () => showDialog<void>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text(record.title),
-            content: SingleChildScrollView(child: Text(
-              record.note.isEmpty ? '暂无备注' : record.note,
-            )),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(context),
-                  child: const Text('关闭')),
-            ],
-          ),
-        ),
+        trailing: record.isFinancial ? null : const Icon(Icons.chevron_right),
+        onTap: record.isFinancial ? null : () => onOpen(record),
       ),
     );
   }

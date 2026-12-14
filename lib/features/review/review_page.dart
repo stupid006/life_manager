@@ -5,8 +5,9 @@ import '../../domain/life_record.dart';
 import '../../shared/section_widgets.dart';
 
 class ReviewPage extends StatefulWidget {
-  const ReviewPage({super.key, required this.records});
+  const ReviewPage({super.key, required this.records, required this.onOpen});
   final List<LifeRecord> records;
+  final ValueChanged<LifeRecord> onOpen;
 
   @override
   State<ReviewPage> createState() => _ReviewPageState();
@@ -64,7 +65,7 @@ class _ReviewPageState extends State<ReviewPage> {
         ),
         const SizedBox(height: 12),
         if (results.isEmpty) const EmptyCard(message: '没有符合条件的记录。'),
-        for (final record in results) RecordTile(record),
+        for (final record in results) RecordTile(record, onOpen: widget.onOpen),
       ],
     );
   }

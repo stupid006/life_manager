@@ -4,6 +4,17 @@ import 'package:life_manager/app.dart';
 import 'package:life_manager/data/record_store.dart';
 import 'package:life_manager/domain/life_record.dart';
 import 'package:life_manager/features/calendar/calendar_page.dart';
+import 'package:life_manager/features/privacy/device_auth.dart';
+
+class FakeDeviceAuth implements DeviceAuth {
+  bool allowed = false;
+  int calls = 0;
+  @override
+  Future<bool> authenticate() async {
+    calls++;
+    return allowed;
+  }
+}
 
 class MemoryStore implements RecordStore {
   final records = <LifeRecord>[];
@@ -13,6 +24,15 @@ class MemoryStore implements RecordStore {
   Future<List<LifeRecord>> listRecords() async => List.of(records);
   @override
   Future<void> saveRecord(LifeRecord record) async => records.add(record);
+  @override
+  Future<void> updateRecord(LifeRecord record) async {
+    final index = records.indexWhere((item) => item.id == record.id);
+    records[index] = record;
+  }
+  @override
+  Future<void> deleteRecord(String id) async {
+    records.removeWhere((item) => item.id == id);
+  }
   @override
   Future<String?> readSetting(String key) async => settings[key];
   @override
@@ -86,6 +106,84 @@ void main() {
     await tester.pumpWidget(LifeManagerApp(store: store));
     await tester.pumpAndSettle();
     expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode, ThemeMode.dark);
+  });
+
+  testWidgets('edit keeps identity and delete requires confirmation', (tester) async {
+    final store = MemoryStore();
+    store.records.add(sample(RecordKind.diary, '原始标题'));
+    await tester.pumpWidget(LifeManagerApp(store: store));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('原始标题'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('原始标题'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('编辑'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, '修改标题');
+    await tester.ensureVisible(find.text('保存记录'));
+    await tester.tap(find.text('保存记录'));
+    await tester.pumpAndSettle();
+    expect(store.records.single.id, '原始标题');
+    expect(store.records.single.title, '修改标题');
+    expect(find.text('修改标题'), findsOneWidget);
+    await tester.ensureVisible(find.text('修改标题'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('修改标题'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('删除'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    expect(store.records, hasLength(1));
+    await tester.ensureVisible(find.text('修改标题'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('修改标题'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('删除'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('确认删除'));
+    await tester.pumpAndSettle();
+    expect(store.records, isEmpty);
+    expect(find.text('修改标题'), findsNothing);
+  });
+
+  testWidgets('private space denies access and locks on background', (tester) async {
+    final auth = FakeDeviceAuth();
+    final store = MemoryStore();
+    store.records.add(sample(RecordKind.diary, '秘密内容', private: true));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpWidget(LifeManagerApp(store: store, deviceAuth: auth));
+    await tester.pumpAndSettle();
+    expect(find.text('秘密内容'), findsNothing);
+    await tester.tap(find.text('我的'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('私密空间'));
+    await tester.tap(find.text('私密空间'));
+    await tester.pumpAndSettle();
+    expect(auth.calls, 1);
+    expect(find.text('秘密内容'), findsNothing);
+    auth.allowed = true;
+    await tester.tap(find.text('私密空间'));
+    await tester.pumpAndSettle();
+    expect(find.text('秘密内容'), findsOneWidget);
+    await tester.tap(find.text('秘密内容'));
+    await tester.pumpAndSettle();
+    expect(find.text('编辑'), findsOneWidget);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pumpAndSettle();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text('秘密内容'), findsNothing);
+    expect(find.text('编辑'), findsNothing);
+    expect(find.text('我的生活空间'), findsOneWidget);
+    await tester.ensureVisible(find.text('私密空间'));
+    await tester.tap(find.text('私密空间'));
+    await tester.pumpAndSettle();
+    expect(auth.calls, 3);
+    expect(find.text('秘密内容'), findsOneWidget);
+    await tester.tap(find.byTooltip('锁定私密空间'));
+    await tester.pumpAndSettle();
+    expect(find.text('秘密内容'), findsNothing);
   });
 
   test('record serialization preserves local date and privacy', () {

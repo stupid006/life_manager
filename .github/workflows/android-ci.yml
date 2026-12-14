@@ -37,13 +37,13 @@ jobs:
       - name: Verify and stage APK
         run: |
           mkdir -p dist
-          cp build/app/outputs/flutter-apk/app-debug.apk dist/LifeManager-v0.0.1-debug.apk
-          test -s dist/LifeManager-v0.0.1-debug.apk
+          cp build/app/outputs/flutter-apk/app-debug.apk dist/LifeManager-v0.0.2-debug.apk
+          test -s dist/LifeManager-v0.0.2-debug.apk
           cd dist
-          sha256sum LifeManager-v0.0.1-debug.apk > SHA256SUMS.txt
+          sha256sum LifeManager-v0.0.2-debug.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: LifeManager-v0.0.1-debug
+          name: LifeManager-v0.0.2-debug
           path: dist/
           if-no-files-found: error
           retention-days: 30

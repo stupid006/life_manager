@@ -8,6 +8,7 @@ Future<void> showRecordSheet(
   BuildContext context, {
   RecordKind? initialKind,
   DateTime? initialDate,
+  LifeRecord? existing,
   required Future<void> Function(LifeRecord) onSave,
 }) => showModalBottomSheet<void>(
   context: context,
@@ -19,15 +20,17 @@ Future<void> showRecordSheet(
   builder: (context) => RecordSheet(
     initialKind: initialKind,
     initialDate: initialDate,
+    existing: existing,
     onSave: onSave,
   ),
 );
 
 class RecordSheet extends StatefulWidget {
-  const RecordSheet({super.key, this.initialKind, this.initialDate,
+  const RecordSheet({super.key, this.initialKind, this.initialDate, this.existing,
     required this.onSave});
   final RecordKind? initialKind;
   final DateTime? initialDate;
+  final LifeRecord? existing;
   final Future<void> Function(LifeRecord) onSave;
 
   @override
@@ -36,11 +39,13 @@ class RecordSheet extends StatefulWidget {
 
 class _RecordSheetState extends State<RecordSheet> {
   final _form = GlobalKey<FormState>();
-  final _title = TextEditingController();
-  final _note = TextEditingController();
-  late RecordKind _kind = widget.initialKind ?? RecordKind.diary;
-  late DateTime _date = widget.initialDate ?? DateTime.now();
-  bool _private = false;
+  late final _title = TextEditingController(text: widget.existing?.title);
+  late final _note = TextEditingController(text: widget.existing?.note);
+  late RecordKind _kind = widget.existing?.kind ?? widget.initialKind ?? RecordKind.diary;
+  late DateTime _date = widget.existing == null
+      ? widget.initialDate ?? DateTime.now()
+      : DateTime.parse(widget.existing!.localDate);
+  late bool _private = widget.existing?.isPrivate ?? false;
   bool _saving = false;
   String? _error;
 
@@ -58,13 +63,17 @@ class _RecordSheetState extends State<RecordSheet> {
     }
     setState(() { _saving = true; _error = null; });
     try {
-      await widget.onSave(LifeRecord.create(
+      final existing = widget.existing;
+      await widget.onSave(existing == null ? LifeRecord.create(
         id: const Uuid().v4(),
         kind: _kind,
         date: _date,
         title: _title.text,
         note: _note.text,
         private: _private,
+      ) : existing.edit(
+        kind: _kind, date: _date, title: _title.text,
+        note: _note.text, private: _private,
       ));
       if (mounted) Navigator.pop(context);
     } catch (_) {
@@ -91,7 +100,7 @@ class _RecordSheetState extends State<RecordSheet> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(children: [
-                Expanded(child: Text('快速记录',
+                Expanded(child: Text(widget.existing == null ? '快速记录' : '编辑记录',
                     style: Theme.of(context).textTheme.headlineSmall)),
                 IconButton(onPressed: _saving ? null : () => Navigator.pop(context),
                     tooltip: '关闭记录', icon: const Icon(Icons.close)),
@@ -140,7 +149,7 @@ class _RecordSheetState extends State<RecordSheet> {
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('私密记录'),
-                  subtitle: const Text('列表中隐藏内容；不是加密或密码保护'),
+                  subtitle: const Text('隐藏于普通列表，需设备验证查看；数据库尚未加密'),
                   value: _private,
                   onChanged: _saving ? null : (value) => setState(() => _private = value),
                 ),
