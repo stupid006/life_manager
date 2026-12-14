@@ -9,6 +9,22 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 void main() {
   sqfliteFfiInit();
 
+  test('backup import skips existing IDs and rolls back the whole batch on failure', () async {
+    final dir = await Directory.systemTemp.createTemp('life_manager_import_');
+    final dbPath = path.join(dir.path, 'test.db');
+    final store = SqliteStore(factory: databaseFactoryFfi, databasePath: dbPath);
+    addTearDown(() async { await store.close(); await dir.delete(recursive: true); });
+    LifeRecord record(String id) => LifeRecord.create(id: id, kind: RecordKind.diary,
+      date: DateTime(2026, 12, 14), title: id, note: '', private: false);
+    await store.saveRecord(record('original'));
+    expect(await store.importRecords([record('original'), record('new')]), 1);
+    final db = await databaseFactoryFfi.openDatabase(dbPath);
+    await db.execute("CREATE TRIGGER reject_bad BEFORE INSERT ON records WHEN NEW.id = 'bad' BEGIN SELECT RAISE(ABORT, 'synthetic error'); END");
+    await expectLater(store.importRecords([record('good'), record('bad')]), throwsA(isA<DatabaseException>()));
+    await store.close();
+    expect((await store.listRecords()).map((r) => r.id).toSet(), {'original', 'new'});
+  });
+
   test('v2 tasks retain completion through database reopening and restoration', () async {
     final dir = await Directory.systemTemp.createTemp('life_manager_tasks_');
     final dbPath = path.join(dir.path, 'test.db');

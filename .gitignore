@@ -34,3 +34,11 @@ key.properties
 *.db-shm
 backups/
 private_data/
+
+!/android/app/build.gradle.kts
+*.p12
+*signing-backup*
+
+__pycache__/
+*.pyc
+LifeManager-backups/

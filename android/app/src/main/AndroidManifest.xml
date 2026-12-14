@@ -1,12 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <application
-        android:label="Life Manager"
+        android:label="Life Manager 新版"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false">
         <activity
-            android:name=".MainActivity"
+            android:name="com.lifemanager.life_manager.MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
             android:taskAffinity=""

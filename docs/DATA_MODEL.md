@@ -17,3 +17,7 @@ SQLite schema v2 为 records 增加 details TEXT NOT NULL DEFAULT '{}'（JSON）
 ## V0.0.4 计划完成状态
 
 沿用 schema v2：计划的 `details.completed_at` 为可选 UTC ISO 8601 字符串，存在有效时间表示已完成，缺失表示待办（兼容旧数据）。恢复待办删除此字段；完成/恢复仅改变 details 和 updated_at，保留 ID、创建时间、发生日期和隐私标记。编辑同类型计划保留完成时间，转换为其他类型时不带入完成状态。`local_date` 当前表示计划安排日期，不是精确截止时刻。正式 tasks 表、截止时间和提醒留待后续迁移。
+
+## V0.0.4 备份格式
+
+JSON 根对象 `format: life_manager_backup`、`version: 1`、`created_at`、`records`。records 使用 SQLite 映射字段，details 仍为 JSON 字符串，兼容旧版导出工具补齐空 details。整包校验 ID 唯一、枚举、日期、时间戳、时区和详细字段类型后才写入。恢复为 SQLite 事务合并，已有 ID 不覆盖；写入失败整批回滚。不备份主题、附件，备份包含私密记录且未加密。

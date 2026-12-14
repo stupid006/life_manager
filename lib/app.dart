@@ -13,6 +13,8 @@ import 'features/review/review_page.dart';
 import 'features/privacy/device_auth.dart';
 import 'features/privacy/private_space.dart';
 import 'features/tasks/tasks_page.dart';
+import 'features/backup/backup_files.dart';
+import 'features/backup/backup_page.dart';
 
 class LifeManagerApp extends StatefulWidget {
   const LifeManagerApp({super.key, required this.store, this.deviceAuth});
@@ -277,6 +279,9 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
                   ReviewPage(records: _records, onOpen: openDetail),
                   ProfilePage(themeMode: _theme, onThemeChanged: _setTheme,
                     onFinance: openFinance, onPrivate: _openPrivate,
+                    onBackup: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => BackupPage(store: widget.store,
+                        auth: _deviceAuth, files: AndroidBackupFiles(), onImported: _load))),
                     authenticating: _authenticating),
                 ],
               ),

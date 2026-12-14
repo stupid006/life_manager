@@ -1,0 +1,67 @@
+import 'dart:convert';
+
+import '../domain/life_record.dart';
+
+class RecordBackup {
+  static const maxBytes = 10 * 1024 * 1024;
+  static const maxRecords = 20000;
+
+  static String encode(List<LifeRecord> records) {
+    if (records.length > maxRecords) throw const FormatException('记录过多');
+    final text = jsonEncode({
+      'format': 'life_manager_backup', 'version': 1,
+      'created_at': DateTime.now().toUtc().toIso8601String(),
+      'records': records.map((record) => record.toMap()).toList(),
+    });
+    if (utf8.encode(text).length > maxBytes) throw const FormatException('备份超过 10 MB');
+    return text;
+  }
+
+  static List<LifeRecord> decode(String text) {
+    if (utf8.encode(text).length > maxBytes) throw const FormatException('文件超过 10 MB');
+    try {
+      final data = jsonDecode(text);
+      if (data is! Map || data['format'] != 'life_manager_backup' ||
+          data['version'] != 1 || data['records'] is! List) {
+        throw const FormatException('不是受支持的 Life Manager 备份');
+      }
+      final rows = data['records'] as List;
+      if (rows.length > maxRecords) throw const FormatException('记录过多');
+      final ids = <String>{};
+      return rows.map((row) {
+        final record = LifeRecord.fromMap(Map<String, Object?>.from(row as Map));
+        final date = DateTime.tryParse(record.localDate);
+        if (record.id.isEmpty || !ids.add(record.id) ||
+            !['local', 'private'].contains(record.privacy) ||
+            date == null || date.year < 1900 || date.year > 2100 ||
+            date.toIso8601String().substring(0, 10) != record.localDate ||
+            DateTime.tryParse(record.occurredAt) == null ||
+            DateTime.tryParse(record.createdAt) == null ||
+            DateTime.tryParse(record.updatedAt) == null ||
+            int.tryParse(record.timezone) == null ||
+            int.parse(record.timezone).abs() > 840) {
+          throw const FormatException('记录格式错误或 ID 重复');
+        }
+        final d = record.details;
+        if ((d.containsKey('mood') && !['开心', '平静', '一般', '低落', '疲惫'].contains(d['mood'])) ||
+            (d.containsKey('auto_title') && d['auto_title'] is! bool) ||
+            (d.containsKey('priority') && !['普通', '重要'].contains(d['priority'])) ||
+            (d.containsKey('category') && !['生活', '旅行', '成长', '其他'].contains(d['category'])) ||
+            (d.containsKey('completed_at') && (d['completed_at'] is! String ||
+              DateTime.tryParse(d['completed_at'] as String) == null))) {
+          throw const FormatException('记录详细字段无效');
+        }
+        for (final field in ['weight_grams', 'sets', 'reps']) {
+          if (d.containsKey(field) && (d[field] is! int || (d[field] as int) < 0)) {
+            throw const FormatException('训练数据格式错误');
+          }
+        }
+        return record;
+      }).toList();
+    } on FormatException {
+      rethrow;
+    } catch (_) {
+      throw const FormatException('备份格式错误，未导入任何数据');
+    }
+  }
+}
