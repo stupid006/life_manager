@@ -55,10 +55,12 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
       if (!mounted || _loading || _failed) return;
       try {
         final enabled = await _reminders.sync(List.of(_records));
-        if (mounted) setState(() {
-          _notificationsEnabled = enabled;
-          _reminderFailed = false;
-        });
+        if (mounted) {
+          setState(() {
+            _notificationsEnabled = enabled;
+            _reminderFailed = false;
+          });
+        }
       } catch (_) {
         if (mounted) setState(() => _reminderFailed = true);
       }
@@ -206,7 +208,8 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
         await _save(current.setTaskCompleted(!current.isTaskCompleted));
       }
       _messenger.currentState?.showSnackBar(SnackBar(content:
-        Text(current.isTaskCompleted ? '已恢复为待办，不影响已生成的下一次' :
+        Text(current.isTaskCompleted ? (current.details['next_id'] != null
+            ? '已恢复本次待办，不影响已生成的下一次' : '已恢复为待办') :
           change?.next != null ? '本次已完成，已生成下一次计划' : '计划已完成')));
     } catch (_) {
       _messenger.currentState?.showSnackBar(const SnackBar(
@@ -337,7 +340,8 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
                 onPressed: () => setState(() => _tasksOpen = false),
                 icon: const Icon(Icons.arrow_back))),
             body: SafeArea(child: Column(children: [
-              if (_reminderFailed || !_notificationsEnabled)
+              if ((_reminderFailed || !_notificationsEnabled) && _records.any((r) =>
+                  !r.isPrivate && !r.isTaskCompleted && r.reminderMinute != null))
                 ListTile(leading: const Icon(Icons.notifications_off_outlined),
                   title: Text(_reminderFailed ? '提醒同步失败' : '系统通知未开启'),
                   subtitle: const Text('不影响记录计划；开启提醒后需允许通知。'),

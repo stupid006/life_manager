@@ -69,6 +69,7 @@ object ReminderScheduler {
             previous[e.getString("id")] = e
         }
         val entries = JSONArray()
+        val replacements = mutableMapOf<String, JSONObject>()
         // Validate the complete replacement before cancelling anything.
         val ids = mutableSetOf<String>()
         for (item in incoming) {
@@ -81,6 +82,7 @@ object ReminderScheduler {
             val prior = previous[id]
             e.put("delivered", prior != null && token(prior) == token(e) && prior.optBoolean("delivered"))
             entries.put(e)
+            replacements[id] = e
         }
         // Commit the new truth first: stale broadcasts will be rejected even if
         // cancellation fails. A failed sync is reported to Flutter for retry.
@@ -88,8 +90,7 @@ object ReminderScheduler {
         val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         for (e in previous.values) {
             manager.cancel(alarm(context, e.getString("id"), token(e)))
-            val replacement = (0 until entries.length()).map { entries.getJSONObject(it) }
-                .firstOrNull { it.getString("id") == e.getString("id") }
+            val replacement = replacements[e.getString("id")]
             if (replacement == null || token(replacement) != token(e)) {
                 NotificationManagerCompat.from(context).cancel(e.getString("id"), 1)
             }
@@ -145,6 +146,7 @@ object ReminderScheduler {
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setDefaults(NotificationCompat.DEFAULT_SOUND)
                 .build()
             NotificationManagerCompat.from(context).notify(id, 1, notification)
             return
