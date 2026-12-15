@@ -144,7 +144,7 @@ flutter analyze、flutter test、flutter build apk --debug 全部成功后才可
 - 仍需保留 V0.0.1–V0.0.3 旧 APP：旧数据没有自动迁入新包，用户暂不方便连接电脑；不得要求卸载。
 
 
-## V0.0.6 — 可选提醒与重复计划（开发中）
+## V0.0.6 — 可选提醒与重复计划
 
 - 用户确认提醒必须能自由选择。默认不提醒、无重复；每条计划独立开启当天时分，支持每天/每周/每月重复，重复不强制提醒。
 - 完成本次和生成下一次放在同一 SQLite 事务。保留历史完成项，逾期跳过已经过去的周期，不自动堆积漏做任务；恢复历史本次不撤回下一次，再次完成不重复生成。删除本次不影响已生成的下一次；停止重复需编辑当前待办。
@@ -152,5 +152,21 @@ flutter analyze、flutter test、flutter build apk --debug 全部成功后才可
 - Android 原生 AlarmManager + 通知频道，通过 MethodChannel 同步；只有首次手动启用某计划提醒时请求通知权限，拒绝不阻止保存。我的页面显示权限/同步状态，提供系统设置与重试。
 - 完成、删除、关闭提醒或修改时间均对原提醒取消/替换；应用启动、恢复前台、导入备份后协调同步；重启、包更新、系统时间和时区变化恢复未来提醒。已过期提醒不补发，不读取标题/备注到通知缓存，私密标题不外泄。
 - 普通非精确通知，系统省电/强制停止可能延迟或阻止，不能宣称准点提醒；时区跟随设备本地时间，夏令时不存在的时分顺延。通知点击进入 APP，私密记录仍需设备验证。
-- 自动化将覆盖默认关闭、提醒设置校验、权限拒绝仍保存、原子回滚、月末/闰年、重复完成幂等和通知载荷隐私；真机通知到达、重启恢复与覆盖安装待验收。
-- 分支 feature/v0.0.6-reminders-repeat，版本 0.0.6+6；沿用原包名与持久化私钥，待 CI / APK 签名完成后记录交付。
+- 自动化已覆盖默认关闭、提醒设置校验、权限拒绝仍保存、原子回滚、月末/闰年、重复完成幂等和通知载荷隐私；真机通知到达、重启恢复与覆盖安装待验收。
+- 分支 feature/v0.0.6-reminders-repeat，版本 0.0.6+6；沿用原包名与持久化私钥，CI / APK 签名完成并已合并 main。
+
+
+### V0.0.6 最终验证与交付（2026-12-15，Asia/Shanghai）
+
+- 验证源码提交：`c48df78ba02c430a63f53c025ea6099d518c0dd8`。
+- [PR CI](https://github.com/stupid006/life_manager/actions/runs/49510240433)：静态分析无问题，45 项 Flutter 测试、5 项 Python 测试通过；release APK 编译成功，`app:testReleaseUnitTest` 的 2 项原生时间测试通过。
+- 回归修正：静态检查的控制流括号；既有 Widget 测试注入通知适配器，避免等待不可用的原生通道。新增取消提醒、删除计划取消安排、同步失败重试等端到端测试。
+- [PR #7](https://github.com/stupid006/life_manager/pull/7) 已合并 main，合并提交 `ba74c253b54f09b52a7ce2401904e8547377b76f`。
+- 实际签名交付 `LifeManager-v0.0.6.apk`，23,884,933 字节，已保存到用户私有文件，可从本轮对话下载。SHA256：`aab52731beb7292c2ba5e4b551a626772c94c72fb8327226bdbed269a8430b72`。
+- 包名 `com.lifemanager.app`，versionName `0.0.6`，versionCode `6`，非 debuggable；与实际 V0.0.5 发行 APK 比较，包名/签名证书一致，versionCode 5 → 6。
+- 固定证书 SHA256：`c20e701df307ccd665864cf88336cc41a0cccf9398ec752dce0679d4e048a6b1`。apksigner v1/v2/v3 验证、16 KB zipalign 检查通过。
+- APK 清单确认 POST_NOTIFICATIONS / RECEIVE_BOOT_COMPLETED 权限；不申请精确闹钟权限。采用普通定时通知，可能延迟；强制停止需再次打开应用恢复未来提醒，过期不补发。
+- 尚未真机验收：实际通知到达、手机重启/系统时间变更恢复、权限弹窗及覆盖安装。原生自动化验证的是日期/时区/夏令时与投递时机判定，不能等同设备通知链路实测。
+- 旧 V0.0.1–V0.0.3 仍需保留，旧数据不会自动迁入新包；用户暂不方便连接电脑，不要求卸载。
+
+实现依据：[Android 定时任务](https://developer.android.com/develop/background-work/services/alarms)、[通知权限](https://developer.android.com/develop/ui/compose/notifications/notification-permission)、[通知频道](https://developer.android.com/develop/ui/compose/notifications/channels)。
