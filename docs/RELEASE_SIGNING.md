@@ -3,7 +3,7 @@
 ## 不可变约定
 
 - 从 V0.0.4 起正式测试交付包名 `com.lifemanager.app`，namespace/Kotlin 类仍为 `com.lifemanager.life_manager`。
-- `pubspec.yaml` 的 build number 必须递增：本轮 `0.0.4+4`。
+- `pubspec.yaml` 的 build number 必须递增：V0.0.4 为 `0.0.4+4`，V0.0.5 为 `0.0.5+5`。
 - 证书 SHA256 固定在 `docs/signing-certificate.sha256`。后续不能为图方便重新生成私钥、改包名或回退临时 debug 签名。
 - 首个持久化 PKCS12 密钥已私下保存为 `LifeManager-private-signing-backup.zip`，内含密钥、密码文件与证书；绝不能上传至公开 Git 仓库或 GitHub Actions artifacts。后续开发会话在用户私有已保存文件中按此文件名检索并恢复；若无法取得，停止发行签名步骤，不能自动新建替代密钥。
 
@@ -13,7 +13,7 @@ CI 构建无签名 release APK，`*-unsigned` artifact 仅用于内部交接。�
 
 ```bash
 python scripts/sign_apk.py \
-  --apk input-unsigned.apk --output dist/LifeManager-v0.0.4.apk \
+  --apk input-unsigned.apk --output dist/LifeManager-v0.0.5.apk \
   --key /private/life-manager-release.p12 --password /private/password.txt \
   --tools /path/to/android-sdk/build-tools/35.0.0
 ```

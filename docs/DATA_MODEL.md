@@ -21,3 +21,11 @@ SQLite schema v2 为 records 增加 details TEXT NOT NULL DEFAULT '{}'（JSON）
 ## V0.0.4 备份格式
 
 JSON 根对象 `format: life_manager_backup`、`version: 1`、`created_at`、`records`。records 使用 SQLite 映射字段，details 仍为 JSON 字符串，兼容旧版导出工具补齐空 details。整包校验 ID 唯一、枚举、日期、时间戳、时区和详细字段类型后才写入。恢复为 SQLite 事务合并，已有 ID 不覆盖；写入失败整批回滚。不备份主题、附件，备份包含私密记录且未加密。
+
+## V0.0.5 愿望状态与训练汇总
+
+- `details.wish_status`：`wishlist` / `active` / `fulfilled`，旧记录缺失字段默认 `wishlist`。
+- `details.fulfilled_at`：实现时的 UTC ISO 8601 时间，离开已实现状态时移除；编辑同类愿望保留两项，转换为其他记录类型时不带入。
+- SQLite 仍为 schema v2；备份格式仍为 version 1，新增愿望字段校验，不重建旧库。
+- 训练统计按记录的 local_date 所属月份计算，训练天数按日期去重。仅 weight_grams 为非负整数、sets/reps 为正整数的记录参与组数和训练量汇总；训练量先以整数克乘组次累加，显示 kg·次。没有填写的数据不推断。
+- 汇总与愿望模块在计数和分组前排除私密记录。训练动作按去首尾空白、压缩连续空白、英文小写合并，原始标题不变。

@@ -9,6 +9,34 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 void main() {
   sqfliteFfiInit();
 
+  test('v4 legacy wish and workout survive v5 updates and database reopening', () async {
+    final dir = await Directory.systemTemp.createTemp('life_manager_v5_');
+    final store = SqliteStore(factory: databaseFactoryFfi, databasePath: path.join(dir.path, 'test.db'));
+    addTearDown(() async { await store.close(); await dir.delete(recursive: true); });
+    final oldWish = LifeRecord.create(id: 'legacy-wish', kind: RecordKind.wish,
+      date: DateTime(2026, 12, 14), title: '旧愿望', note: '保留备注', private: true,
+      details: {'category': '旅行'});
+    final oldWorkout = LifeRecord.create(id: 'legacy-workout', kind: RecordKind.workout,
+      date: DateTime(2026, 12, 14), title: '卧推', note: '', private: false,
+      details: {'weight_grams': 42500, 'sets': 4, 'reps': 10});
+    await store.saveRecord(oldWish);
+    await store.saveRecord(oldWorkout);
+    await store.writeSetting('theme', 'dark');
+    await store.close();
+    final loaded = (await store.listRecords()).firstWhere((r) => r.id == oldWish.id);
+    expect(loaded.wishStatus, WishStatus.wishlist);
+    await store.updateRecord(loaded.setWishStatus(WishStatus.fulfilled));
+    await store.close();
+    final records = await store.listRecords();
+    final actual = records.firstWhere((r) => r.id == oldWish.id);
+    expect(actual.wishStatus, WishStatus.fulfilled);
+    expect(actual.createdAt, oldWish.createdAt);
+    expect(actual.note, oldWish.note);
+    expect(actual.isPrivate, isTrue);
+    expect(records.firstWhere((r) => r.id == oldWorkout.id).toMap(), oldWorkout.toMap());
+    expect(await store.readSetting('theme'), 'dark');
+  });
+
   test('backup import skips existing IDs and rolls back the whole batch on failure', () async {
     final dir = await Directory.systemTemp.createTemp('life_manager_import_');
     final dbPath = path.join(dir.path, 'test.db');

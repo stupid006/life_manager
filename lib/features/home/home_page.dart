@@ -16,6 +16,8 @@ class HomePage extends StatelessWidget {
     required this.onTasks,
     required this.onToggleTask,
     required this.pendingTaskIds,
+    required this.onWishes,
+    required this.onWorkouts,
   });
   final List<LifeRecord> records;
   final ValueChanged<RecordKind> onAdd;
@@ -24,6 +26,8 @@ class HomePage extends StatelessWidget {
   final VoidCallback onTasks;
   final ValueChanged<LifeRecord> onToggleTask;
   final Set<String> pendingTaskIds;
+  final VoidCallback onWishes;
+  final VoidCallback onWorkouts;
 
   @override
   Widget build(BuildContext context) {
@@ -77,8 +81,13 @@ class HomePage extends StatelessWidget {
           children: [
             for (final kind in RecordKind.values)
               OutlinedButton.icon(
-                onPressed: kind == RecordKind.finance
-                    ? onFinance : () => onAdd(kind),
+                onPressed: switch (kind) {
+                  RecordKind.finance => onFinance,
+                  RecordKind.wish => onWishes,
+                  RecordKind.workout => onWorkouts,
+                  RecordKind.task => onTasks,
+                  RecordKind.diary => () => onAdd(kind),
+                },
                 icon: Icon(kind.icon),
                 label: Text(kind == RecordKind.finance ? '财务' : kind.label),
                 style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
