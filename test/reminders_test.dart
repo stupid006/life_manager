@@ -240,4 +240,69 @@ void main() {
     await tester.scrollUntilVisible(find.text('计划提醒'), 180);
     expect(find.textContaining('系统通知未开启 · 点此设置'), findsOneWidget);
   });
+
+  testWidgets('switching reminder off and deleting enabled task both replace Android schedule', (tester) async {
+    final store = MemoryStore();
+    final reminders = FakeReminders();
+    store.records.add(task('cancel-me', date: DateTime.now().add(const Duration(days: 2)),
+      details: {'reminder_minute': 540}));
+    await tester.pumpWidget(LifeManagerApp(store: store, reminders: reminders));
+    await tester.pumpAndSettle();
+    Future<void> detail() async {
+      await tester.scrollUntilVisible(find.text('cancel-me'), 150,
+        scrollable: find.descendant(of: find.byType(HomePage), matching: find.byType(Scrollable)).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('cancel-me'));
+      await tester.pumpAndSettle();
+    }
+    await detail();
+    await tester.tap(find.text('编辑'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('task-reminder')));
+    await tester.tap(find.byKey(const ValueKey('task-reminder')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('保存记录'));
+    await tester.pumpAndSettle();
+    expect(store.records.single.reminderMinute, isNull);
+    expect(reminders.entries, isEmpty);
+    expect(reminders.requests, 0);
+    await detail();
+    await tester.tap(find.text('编辑'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('task-reminder')));
+    await tester.tap(find.byKey(const ValueKey('task-reminder')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('保存记录'));
+    await tester.pumpAndSettle();
+    expect(reminders.entries, hasLength(1));
+    expect(reminders.requests, 1);
+    await detail();
+    await tester.tap(find.text('删除'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('确认删除'));
+    await tester.pumpAndSettle();
+    expect(store.records, isEmpty);
+    expect(reminders.entries, isEmpty);
+  });
+
+  testWidgets('sync failure does not roll back records and retry restores scheduling', (tester) async {
+    final store = MemoryStore();
+    final reminders = FakeReminders()..fail = true;
+    store.records.add(task('retry', details: {'reminder_minute': 540}));
+    await tester.pumpWidget(LifeManagerApp(store: store, reminders: reminders));
+    await tester.pumpAndSettle();
+    expect(store.records, hasLength(1));
+    await tester.tap(find.text('我的'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('计划提醒'), 180);
+    await tester.pumpAndSettle();
+    expect(find.text('提醒同步失败，点此重试'), findsOneWidget);
+    reminders.fail = false;
+    await tester.tap(find.text('计划提醒'));
+    await tester.pumpAndSettle();
+    expect(reminders.entries, hasLength(1));
+    expect(find.text('通知已允许 · 每条计划单独设置，默认不提醒'), findsOneWidget);
+    expect(reminders.requests, 0);
+  });
+
 }
