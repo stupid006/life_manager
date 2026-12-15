@@ -83,7 +83,7 @@ flutter analyze、flutter test、flutter build apk --debug 全部成功后才可
 - 私密计划不进入普通页面与计数；必须在私密空间通过设备身份验证后操作，继承失焦锁定。
 - SQLite 仍为 schema v2，在 details 中增加 UTC `completed_at`；旧记录没有此字段时作为待办。编辑同类计划保留完成时间，转换为其他类型时清除计划专属字段。
 - 新增测试覆盖状态转换、排序与隐私、搜索筛选、首页/日历同步、失败重试、重复点击、编辑保留、类型转换、私密空间、SQLite 关闭重开。保留已有 v1→v2 迁移测试。
-- 验证状态：待 GitHub Actions 分析、测试和 APK 编译；通过后填写真实构建与下载链接，再合并 main。
+- 验证状态：GitHub Actions 分析、22 项 Flutter 测试、2 项 Python 测试及 release APK 编译全部通过；固定签名 APK 已生成并验证，PR #5 已合并 main。
 - 本轮不含提醒、截止时分、重复任务和数据库加密。真机体验与升级兼容性仍待验证。
 
 ### 后续迭代交付约定
@@ -99,4 +99,18 @@ flutter analyze、flutter test、flutter build apk --debug 全部成功后才可
 - 新增设备验证后的 JSON 备份/恢复、原子合并和格式校验；提供 Windows 可运行的旧 debug 数据导出工具，保留原始数据库/WAL 和可导入 JSON。
 - 私钥私下保管，不进入仓库或 Actions 产物。GitHub secrets 尚未配置；CI 仅输出 unsigned 中间 APK，最终由受控环境使用同一密钥签名并交付。
 - 第一轮 CI 修正控制流 lint；第二轮分析及全部新计划测试通过，两个原首页测试因惰性列表尚未滚动失败，已改为滚动查找。
-- 追加功能的分析、测试、release 编译、签名验证及最终交付仍待完成后记录。真实手机迁移与升级不能在未执行时标为通过。
+- 追加功能的分析、测试、release 编译、签名验证及最终交付均已完成，见下方结果。真实手机迁移与升级不能在未执行时标为通过。
+
+
+### V0.0.4 最终验证与交付（2026-12-15，Asia/Shanghai）
+
+- 应用源码验证提交：`736adcf5dd4da8516e6bbfa83cbc55a43877412d`。
+- [PR CI](https://github.com/stupid006/life_manager/actions/runs/49329450215)：静态分析无问题、22 项 Flutter 测试、2 项 Python 导出测试、release APK 编译与中间产物上传全部成功。
+- [PR #5](https://github.com/stupid006/life_manager/pull/5) 已合并 main，合并提交 `3a2245d1660086e95a9a2ef75bcc769f289e98b1`。
+- 签名脚本实测修正：PKCS12 同一密码无需同时重复传入 `--ks-pass file:` 和 `--key-pass file:`，后者会读取同一文件下一行而失败。修复后成功签名，并实测错误证书指纹拒绝发行、已有 APK 拒绝覆盖。
+- 实际交付 `LifeManager-v0.0.4.apk`，23,430,277 字节，通过对话中的私有文件下载；这是已签名可安装 APK，非 Actions 的 unsigned 中间包。最终发行文件不公开携带私钥。
+- APK SHA256：`f54134f974c441bc94d464f9223fab6554b5d156c4ff6051d4340f5dbdfc0886`。
+- 包名 `com.lifemanager.app`，versionName `0.0.4`，versionCode `4`，显示名“Life Manager 新版”；非 debuggable，minSdk 21，targetSdk 35。
+- 固定证书 SHA256：`c20e701df307ccd665864cf88336cc41a0cccf9398ec752dce0679d4e048a6b1`；apksigner v1/v2/v3 验证通过，zipalign 16 KB 页对齐检查通过。
+- 已提供 `LifeManager-legacy-data-export.zip` 和私有 `LifeManager-private-signing-backup.zip`。用户暂不方便连接电脑，旧版记录未迁移、旧 APP 未卸载；新包并行安装，不冒充原地升级成功。
+- 尚未完成：真实 Android 设备安装、身份验证/文件选择器、旧库实际迁移、后续固定签名版本覆盖升级验收；GitHub Actions secrets 配置。自动化测试通过不等于这些真机项通过。

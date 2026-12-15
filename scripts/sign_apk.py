@@ -28,7 +28,7 @@ def sign(apk, output, key, password, tools, expected):
         subprocess.run([str(tools / 'zipalign'), '-P', '16', '-f', '4', str(apk), str(aligned)], check=True)
         subprocess.run([str(tools / 'apksigner'), 'sign', '--ks', str(key),
             '--ks-key-alias', 'life_manager', '--ks-pass', 'file:' + str(password),
-            '--key-pass', 'file:' + str(password), '--out', str(signed), str(aligned)], check=True)
+            '--out', str(signed), str(aligned)], check=True)
         report = subprocess.check_output([str(tools / 'apksigner'), 'verify', '--verbose',
             '--print-certs', str(signed)], text=True)
         fingerprints = re.findall(r'Signer #\d+ certificate SHA-256 digest: ([0-9a-f]+)', report)
