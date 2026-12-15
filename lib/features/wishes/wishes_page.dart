@@ -21,6 +21,17 @@ class _WishesPageState extends State<WishesPage> {
   String? _category;
   String _query = '';
 
+  Future<void> _chooseStatus(LifeRecord wish) async {
+    final status = await showDialog<WishStatus>(context: context,
+      builder: (context) => SimpleDialog(title: const Text('愿望状态'), children: [
+        for (final status in WishStatus.values)
+          SimpleDialogOption(onPressed: () => Navigator.pop(context, status),
+            child: Padding(padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Text(status.label))),
+      ]));
+    if (status != null && mounted) widget.onStatus(wish, status);
+  }
+
   @override
   Widget build(BuildContext context) {
     final wishes = widget.records.where((r) => r.kind == RecordKind.wish && !r.isPrivate).toList();
@@ -87,12 +98,10 @@ class _WishesPageState extends State<WishesPage> {
         onTap: widget.pendingIds.contains(wish.id) ? null : () => widget.onOpen(wish),
         trailing: widget.pendingIds.contains(wish.id)
           ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
-          : PopupMenuButton<WishStatus>(
+          : IconButton(
               key: ValueKey('wish-status-${wish.id}'), tooltip: '更改愿望状态',
-              initialValue: wish.wishStatus,
-              onSelected: (status) => widget.onStatus(wish, status),
-              itemBuilder: (_) => [for (final status in WishStatus.values)
-                PopupMenuItem(value: status, child: Text(status.label))],
+              icon: const Icon(Icons.more_horiz),
+              onPressed: () => _chooseStatus(wish),
             ),
       )),
     ]);

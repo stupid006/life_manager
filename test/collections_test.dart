@@ -41,7 +41,7 @@ Future<void> chooseWish(WidgetTester tester, String id, WishStatus status) async
   await revealIn(tester, WishesPage, menu);
   await tester.tap(menu);
   await tester.pumpAndSettle();
-  await tester.tap(find.widgetWithText(PopupMenuItem<WishStatus>, status.label));
+  await tester.tap(find.widgetWithText(SimpleDialogOption, status.label));
 }
 
 class WishStore extends MemoryStore {
@@ -195,12 +195,14 @@ void main() {
     expect(find.text('跑步'), findsNothing);
     await tester.scrollUntilVisible(find.byTooltip('上个月'), -200,
       scrollable: find.descendant(of: find.byType(WorkoutsPage), matching: find.byType(Scrollable)).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('上个月'));
     await tester.pumpAndSettle();
     expect(find.text('1 条训练记录 · 1 天'), findsOneWidget);
     await revealIn(tester, WorkoutsPage, find.text('上月深蹲'));
     await tester.scrollUntilVisible(find.text('本月'), -200,
       scrollable: find.descendant(of: find.byType(WorkoutsPage), matching: find.byType(Scrollable)).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('本月'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('记录训练'));

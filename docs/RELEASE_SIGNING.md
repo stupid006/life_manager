@@ -15,7 +15,8 @@ CI 构建无签名 release APK，`*-unsigned` artifact 仅用于内部交接。�
 python scripts/sign_apk.py \
   --apk input-unsigned.apk --output dist/LifeManager-v0.0.5.apk \
   --key /private/life-manager-release.p12 --password /private/password.txt \
-  --tools /path/to/android-sdk/build-tools/35.0.0
+  --tools /path/to/android-sdk/build-tools/35.0.0 \
+  --previous-apk /private/releases/LifeManager-v0.0.4.apk
 ```
 
 脚本在签名前校验密钥证书、固定包名和非 debug 构建；执行 16 KB 对齐、apksigner 签名及校验，并输出 APK SHA256 与签名验证报告。证书不匹配直接失败，输出文件存在时拒绝覆盖。
@@ -29,3 +30,5 @@ python scripts/sign_apk.py \
 ## 已验证实现
 
 2026-12-15 已完成 V0.0.4 实际签名：v1/v2/v3 验证通过，固定证书与包名检查通过。PKCS12 的私钥密码沿用 keystore 密码，脚本仅传一次 `--ks-pass file:`；不能对同一个单行密码文件再传 `--key-pass file:`，否则 apksigner 会读取下一行导致失败。错误证书和覆盖已有发行文件均已实测拒绝。
+
+从 V0.0.5 起发行时传入上一版已签名 APK，额外校验新旧包名和证书一致、versionCode 严格递增；同版本、降级、改包名及证书变化都会拒绝。此检查不能替代真实安卓设备安装验证。
