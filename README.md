@@ -25,6 +25,8 @@ V0.0.5 沿用 V0.0.4 的 `com.lifemanager.app` 包名和同一签名，versionCo
 
 下载实际签名并校验的 `LifeManager-v0.0.5.apk`，交付记录见 [开发进度](docs/DEVELOPMENT_PROGRESS.md)。GitHub Actions 中 `*-unsigned` 是未签名中间产物，不能安装，也不作为最终交付。签名和后续发布规则见 [签名发布](docs/RELEASE_SIGNING.md)。
 
+V0.0.5 已于 2026-12-15 完成签名交付并合并 main：31 项 Flutter 测试、5 项 Python 测试及静态分析通过；已核验与 V0.0.4 的包名、证书一致和版本递增。
+
 ## 验证与开发
 
 Flutter 3.32.8 / Dart 3.8 / Java 17 / SQLite。现有 CI 进行静态分析、Flutter 测试、Python 迁移工具测试和 release APK 编译。

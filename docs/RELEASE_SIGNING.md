@@ -32,3 +32,5 @@ python scripts/sign_apk.py \
 2026-12-15 已完成 V0.0.4 实际签名：v1/v2/v3 验证通过，固定证书与包名检查通过。PKCS12 的私钥密码沿用 keystore 密码，脚本仅传一次 `--ks-pass file:`；不能对同一个单行密码文件再传 `--key-pass file:`，否则 apksigner 会读取下一行导致失败。错误证书和覆盖已有发行文件均已实测拒绝。
 
 从 V0.0.5 起发行时传入上一版已签名 APK，额外校验新旧包名和证书一致、versionCode 严格递增；同版本、降级、改包名及证书变化都会拒绝。此检查不能替代真实安卓设备安装验证。
+
+2026-12-15 已用实际 V0.0.4 发行文件作为 `--previous-apk`，成功签名 V0.0.5 并通过上述检查：同包名、同证书、versionCode 4 → 5，v1/v2/v3 与 16 KB 对齐验证通过。最终 APK 校验值及 CI 记录见 [开发进度](DEVELOPMENT_PROGRESS.md)。

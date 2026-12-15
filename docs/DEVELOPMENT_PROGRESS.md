@@ -125,8 +125,20 @@ flutter analyze、flutter test、flutter build apk --debug 全部成功后才可
 - 私密内容不进入公开模块列表、检索结果与计数。私密空间的愿望状态修改继承身份验证及失焦锁定。
 - SQLite 保持 schema v2，无破坏性迁移；V0.0.4 记录、主题与备份仍兼容。新增旧库重开、愿望状态、检索/筛选/失败保护、训练汇总及窄屏深色测试。
 - 包名与证书保持 V0.0.4 固定值，versionCode 递增到 5。本轮绝不重新生成密钥。
-- 分析、测试、release APK 编译及签名交付待验证；真机覆盖升级与系统交互不能提前标记通过。
+- 分析、测试、release APK 编译及签名交付全部通过，PR #6 已合并 main；真机覆盖升级与系统交互尚未验证。
 
 ### V0.0.5 首轮回归
 
-静态分析通过，29 项 Flutter 测试通过，2 项失败：慢速保存导致愿望 PopupMenu 退出动画访问已移除按钮，已改为独立状态选择框；训练月切换测试在滚动尚未停止时点击标题栏，已补等待。新增发行升级兼容检查，5 项 Python 测试通过；等待完整复验。
+静态分析通过，29 项 Flutter 测试通过，2 项失败：慢速保存导致愿望 PopupMenu 退出动画访问已移除按钮，已改为独立状态选择框；训练月切换测试在滚动尚未停止时点击标题栏，已补等待。新增发行升级兼容检查；修复后完整复验通过，见下方结果。
+
+### V0.0.5 最终验证与交付（2026-12-15，Asia/Shanghai）
+
+- 应用源码验证提交：`2b0c86bf564f5a3f818854cfed3a1c52fe1f66bc`。
+- [PR CI](https://github.com/stupid006/life_manager/actions/runs/49456915576)：静态分析无问题、31 项 Flutter 测试、5 项 Python 测试、release APK 编译与中间产物上传全部成功。
+- [PR #6](https://github.com/stupid006/life_manager/pull/6) 已合并 main，合并提交 `31e9cf56591642909e7e8a33225bf0d11d2f2f86`。
+- 实际交付 `LifeManager-v0.0.5.apk`，23,508,101 字节，已保存至用户私有文件，通过本轮对话下载；Actions unsigned 中间包不能直接安装。
+- APK SHA256：`1b4b339ab144d68d707f2882f39a735ee25e8fdfa05d57de520a8650112f6951`。
+- 包名 `com.lifemanager.app`，versionName `0.0.5`，versionCode `5`；非 debuggable。沿用原持久化私钥，证书 SHA256 为 `c20e701df307ccd665864cf88336cc41a0cccf9398ec752dce0679d4e048a6b1`。
+- apksigner v1/v2/v3 验证通过，zipalign 16 KB 页对齐检查通过；与实际 V0.0.4 已签名 APK 对照，包名和证书相同，versionCode 从 4 递增到 5。升级校验单测覆盖拒绝相同版本、降级、包名或证书变化。
+- SQLite 保持 schema v2；自动化覆盖旧记录、主题重开及愿望状态持久化。真实手机覆盖安装、系统身份验证、文件选择器、旧版记录迁移尚未验收，不能用二进制兼容检查代替真机结果。
+- 仍需保留 V0.0.1–V0.0.3 旧 APP：旧数据没有自动迁入新包，用户暂不方便连接电脑；不得要求卸载。
