@@ -155,8 +155,12 @@ void main() {
 
   testWidgets('new task defaults to no reminders, repeating without notifications saves', (tester) async {
     LifeRecord? saved;
-    await tester.pumpWidget(MaterialApp(home: RecordEditor(initialKind: RecordKind.task,
-      initialDate: DateTime(2027, 1, 31), onSave: (r) async => saved = r)));
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) =>
+      Scaffold(body: TextButton(onPressed: () => showRecordEditor(context,
+        initialKind: RecordKind.task, initialDate: DateTime(2027, 1, 31),
+        onSave: (r) async { saved = r; }), child: const Text('open'))))));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('record-title')), '不打扰计划');
     await tester.ensureVisible(find.text('每天'));
     await tester.tap(find.text('每天'));
@@ -170,8 +174,12 @@ void main() {
 
   testWidgets('past reminder cannot save; disabling it preserves the plan', (tester) async {
     LifeRecord? saved;
-    await tester.pumpWidget(MaterialApp(home: RecordEditor(initialKind: RecordKind.task,
-      initialDate: DateTime(2020, 1, 1), onSave: (r) async => saved = r)));
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) =>
+      Scaffold(body: TextButton(onPressed: () => showRecordEditor(context,
+        initialKind: RecordKind.task, initialDate: DateTime(2020, 1, 1),
+        onSave: (r) async { saved = r; }), child: const Text('open'))))));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('record-title')), '过去的计划');
     await tester.ensureVisible(find.byKey(const ValueKey('task-reminder')));
     await tester.tap(find.byKey(const ValueKey('task-reminder')));
