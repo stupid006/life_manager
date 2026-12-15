@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../domain/life_record.dart';
+import '../../domain/task_schedule.dart';
 
 Future<void> showRecordEditor(
   BuildContext context, {
@@ -48,6 +49,11 @@ class _RecordEditorState extends State<RecordEditor> {
   late String _priority = widget.existing?.details['priority'] as String? ?? '普通';
   late String _category = widget.existing?.details['category'] as String? ?? '生活';
   late bool _showTitle = _title.text.isNotEmpty;
+  late TaskRepeat _repeat = widget.existing?.repeat ?? TaskRepeat.none;
+  late bool _remind = widget.existing?.reminderMinute != null;
+  late TimeOfDay _reminderTime = TimeOfDay(
+    hour: (widget.existing?.reminderMinute ?? 540) ~/ 60,
+    minute: (widget.existing?.reminderMinute ?? 540) % 60);
   bool _dirty = false;
   bool _saving = false;
   bool _closing = false;
@@ -140,6 +146,13 @@ class _RecordEditorState extends State<RecordEditor> {
       setState(() => _error = '请填写记录事项。');
       return;
     }
+    if (_kind == RecordKind.task && _remind && widget.existing?.isTaskCompleted != true &&
+        !DateTime(_date.year, _date.month, _date.day, _reminderTime.hour,
+          _reminderTime.minute).isAfter(DateTime.now())) {
+      setState(() => _error = '提醒时间已经过去，请修改日期或时间，也可以关闭提醒。');
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_error!)));
+      return;
+    }
     final details = <String, Object?>{
       if (_kind == RecordKind.diary) ...{
         'auto_title': autoTitle,
@@ -150,7 +163,15 @@ class _RecordEditorState extends State<RecordEditor> {
         'sets': int.parse(_sets.text.trim()),
         'reps': int.parse(_reps.text.trim()),
       },
-      if (_kind == RecordKind.task) 'priority': _priority,
+      if (_kind == RecordKind.task) ...{
+        'priority': _priority,
+        'repeat': _repeat.name,
+        'repeat_day': widget.existing?.localDate ==
+            '${_date.year.toString().padLeft(4, '0')}-${_date.month.toString().padLeft(2, '0')}-${_date.day.toString().padLeft(2, '0')}' &&
+            widget.existing?.repeat == _repeat
+            ? widget.existing?.details['repeat_day'] ?? _date.day : _date.day,
+        if (_remind) 'reminder_minute': _reminderTime.hour * 60 + _reminderTime.minute,
+      },
       if (_kind == RecordKind.wish) 'category': _category,
     };
     setState(() { _saving = true; _error = null; });
@@ -277,6 +298,31 @@ class _RecordEditorState extends State<RecordEditor> {
       _label('优先级'),
       _choices(['普通', '重要'], _priority, (value) => _priority = value),
       const SizedBox(height: 18),
+      _label('重复'),
+      Wrap(spacing: 8, children: [
+        for (final repeat in TaskRepeat.values)
+          ChoiceChip(label: Text(repeat.label), selected: _repeat == repeat,
+            onSelected: _saving ? null : (_) => _change(() => _repeat = repeat)),
+      ]),
+      if (_repeat != TaskRepeat.none)
+        const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text(
+          '完成本次后生成下一次；逾期不堆积。每月遇到短月取月末，之后恢复原日期。')),
+      SwitchListTile(
+        key: const ValueKey('task-reminder'), contentPadding: EdgeInsets.zero,
+        title: const Text('提醒我'), subtitle: Text(_remind ? '在计划当天提醒' : '不提醒'),
+        value: _remind,
+        onChanged: _saving ? null : (value) => _change(() => _remind = value),
+      ),
+      if (_remind) ...[
+        ListTile(contentPadding: EdgeInsets.zero,
+          title: const Text('提醒时间'), trailing: Text(_reminderTime.format(context)),
+          onTap: _saving ? null : () async {
+            final time = await showTimePicker(context: context, initialTime: _reminderTime);
+            if (time != null && mounted) _change(() => _reminderTime = time);
+          }),
+        const Text('通知仅显示通用提示。系统省电可能延迟提醒；已完成计划不会通知。'),
+        const SizedBox(height: 12),
+      ],
       _text(controller: _note, hint: '补充说明（选填）', keyName: 'record-note', lines: 4),
     ],
     RecordKind.wish => [

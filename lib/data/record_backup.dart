@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../domain/life_record.dart';
+import '../domain/task_schedule.dart';
 
 class RecordBackup {
   static const maxBytes = 10 * 1024 * 1024;
@@ -43,6 +44,14 @@ class RecordBackup {
           throw const FormatException('记录格式错误或 ID 重复');
         }
         final d = record.details;
+        if ((d.containsKey('repeat') && !TaskRepeat.values.any((r) => r.name == d['repeat'])) ||
+            (d.containsKey('reminder_minute') && (d['reminder_minute'] is! int ||
+              (d['reminder_minute'] as int) < 0 || (d['reminder_minute'] as int) >= 1440)) ||
+            (d.containsKey('repeat_day') && (d['repeat_day'] is! int ||
+              (d['repeat_day'] as int) < 1 || (d['repeat_day'] as int) > 31)) ||
+            (d.containsKey('next_id') && (d['next_id'] is! String || (d['next_id'] as String).isEmpty))) {
+          throw const FormatException('提醒或重复计划设置无效');
+        }
         if ((d.containsKey('wish_status') &&
               !WishStatus.values.any((status) => status.name == d['wish_status'])) ||
             (d.containsKey('fulfilled_at') && (d['fulfilled_at'] is! String ||

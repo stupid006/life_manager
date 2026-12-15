@@ -11,7 +11,7 @@ import 'package:life_manager/features/home/home_page.dart';
 import 'package:life_manager/features/wishes/wishes_page.dart';
 import 'package:life_manager/features/workouts/workouts_page.dart';
 
-import 'app_test.dart' show MemoryStore, FakeDeviceAuth;
+import 'app_test.dart' show MemoryStore, FakeDeviceAuth, TestReminders;
 
 LifeRecord wish(String title, {String category = '生活', bool private = false}) =>
     LifeRecord.create(id: title, kind: RecordKind.wish, date: DateTime.now(),
@@ -117,7 +117,7 @@ void main() {
     final store = MemoryStore()..records.addAll([
       wish('去海边', category: '旅行'), wish('学画画', category: '成长'), wish('秘密愿望', private: true),
     ]);
-    await tester.pumpWidget(LifeManagerApp(store: store));
+    await tester.pumpWidget(LifeManagerApp(reminders: TestReminders(), store: store));
     await tester.pumpAndSettle();
     await openModule(tester, '愿望');
     expect(find.text('想做 2'), findsOneWidget);
@@ -139,7 +139,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(store.records.first.wishStatus, WishStatus.fulfilled);
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpWidget(LifeManagerApp(store: store));
+    await tester.pumpWidget(LifeManagerApp(reminders: TestReminders(), store: store));
     await tester.pumpAndSettle();
     await openModule(tester, '愿望');
     expect(find.text('已实现 1'), findsOneWidget);
@@ -156,7 +156,7 @@ void main() {
   testWidgets('wish save failure preserves state and in-flight save disables menu', (tester) async {
     final store = WishStore()..records.add(wish('状态保存'));
     store.fail = true;
-    await tester.pumpWidget(LifeManagerApp(store: store));
+    await tester.pumpWidget(LifeManagerApp(reminders: TestReminders(), store: store));
     await tester.pumpAndSettle();
     await openModule(tester, '愿望');
     await chooseWish(tester, '状态保存', WishStatus.active);
@@ -182,7 +182,7 @@ void main() {
       workout('c', '上月深蹲', date: DateTime(now.year, now.month - 1, 1)),
       workout('d', '隐藏动作', private: true),
     ]);
-    await tester.pumpWidget(LifeManagerApp(store: store));
+    await tester.pumpWidget(LifeManagerApp(reminders: TestReminders(), store: store));
     await tester.pumpAndSettle();
     await openModule(tester, '训练');
     expect(find.text('2 条训练记录 · 1 天'), findsOneWidget);
@@ -218,7 +218,7 @@ void main() {
     final store = MemoryStore()..records.add(wish('私密期待', private: true));
     final auth = FakeDeviceAuth()..allowed = true;
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pumpWidget(LifeManagerApp(store: store, deviceAuth: auth));
+    await tester.pumpWidget(LifeManagerApp(reminders: TestReminders(), store: store, deviceAuth: auth));
     await tester.pumpAndSettle();
     await tester.tap(find.text('我的'));
     await tester.pumpAndSettle();
@@ -247,7 +247,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     final store = MemoryStore();
     store.settings['theme'] = 'dark';
-    await tester.pumpWidget(LifeManagerApp(store: store));
+    await tester.pumpWidget(LifeManagerApp(reminders: TestReminders(), store: store));
     await tester.pumpAndSettle();
     await openModule(tester, '愿望');
     expect(tester.takeException(), isNull);

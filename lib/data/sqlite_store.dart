@@ -82,6 +82,18 @@ class SqliteStore implements RecordStore {
   }
 
   @override
+  Future<void> completeTask(LifeRecord completed, LifeRecord next) async {
+    final db = await _db;
+    await db.transaction((txn) async {
+      final changed = await txn.update('records', completed.toMap(),
+        where: 'id = ?', whereArgs: [completed.id]);
+      if (changed != 1) throw StateError('Record not found');
+      // A collision must roll back completion too; never overwrite user data.
+      await txn.insert('records', next.toMap());
+    });
+  }
+
+  @override
   Future<void> deleteRecord(String id) async {
     final db = await _db;
     final changed = await db.delete('records', where: 'id = ?', whereArgs: [id]);

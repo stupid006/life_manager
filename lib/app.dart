@@ -4,6 +4,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/app_theme.dart';
 import 'data/record_store.dart';
 import 'domain/life_record.dart';
+import 'domain/task_schedule.dart';
+import 'features/reminders/reminder_service.dart';
 import 'features/calendar/calendar_page.dart';
 import 'features/home/home_page.dart';
 import 'features/profile/profile_page.dart';
@@ -19,9 +21,10 @@ import 'features/wishes/wishes_page.dart';
 import 'features/workouts/workouts_page.dart';
 
 class LifeManagerApp extends StatefulWidget {
-  const LifeManagerApp({super.key, required this.store, this.deviceAuth});
+  const LifeManagerApp({super.key, required this.store, this.deviceAuth, this.reminders});
   final RecordStore store;
   final DeviceAuth? deviceAuth;
+  final ReminderService? reminders;
 
   @override
   State<LifeManagerApp> createState() => _LifeManagerAppState();
@@ -41,6 +44,37 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
   int _privateEpoch = 0;
   late final DeviceAuth _deviceAuth = widget.deviceAuth ?? AndroidDeviceAuth();
   final _navigator = GlobalKey<NavigatorState>();
+  late final ReminderService _reminders = widget.reminders ?? AndroidReminderService();
+  Future<void> _reminderQueue = Future.value();
+  bool _notificationsEnabled = false;
+  bool _reminderFailed = false;
+
+  Future<void> _syncReminders() {
+    // Serialize snapshots so a slow older sync cannot reinstate a deleted alarm.
+    _reminderQueue = _reminderQueue.then((_) async {
+      if (!mounted || _loading || _failed) return;
+      try {
+        final enabled = await _reminders.sync(List.of(_records));
+        if (mounted) {
+          setState(() {
+            _notificationsEnabled = enabled;
+            _reminderFailed = false;
+          });
+        }
+      } catch (_) {
+        if (mounted) setState(() => _reminderFailed = true);
+      }
+    });
+    return _reminderQueue;
+  }
+
+  Future<void> _notificationSettings() async {
+    try { await _reminders.openSettings(); }
+    catch (_) {
+      _messenger.currentState?.showSnackBar(const SnackBar(content: Text('无法打开通知设置，请在手机设置中检查。')));
+    }
+  }
+
 
   @override
   void initState() {
@@ -57,6 +91,7 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _syncReminders();
     if (state != AppLifecycleState.resumed && _privateUnlocked) {
       _lockPrivate();
     }
@@ -108,6 +143,7 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
         );
         _loading = false;
       });
+      await _syncReminders();
     } catch (_) {
       if (!mounted) return;
       setState(() { _loading = false; _failed = true; });
@@ -115,6 +151,7 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
   }
 
   Future<void> _save(LifeRecord record) async {
+    final previous = _records.where((item) => item.id == record.id).firstOrNull;
     if (_records.any((item) => item.id == record.id)) {
       await widget.store.updateRecord(record);
     } else {
@@ -127,6 +164,17 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
         return date == 0 ? b.createdAt.compareTo(a.createdAt) : date;
       });
     });
+    if (record.reminderMinute != null && !record.isTaskCompleted &&
+        (previous?.reminderMinute == null)) {
+      try { await _reminders.requestPermission(); } catch (_) { /* Sync exposes failure. */ }
+    }
+    await _syncReminders();
+    if (record.reminderMinute != null && !record.isTaskCompleted &&
+        (!_notificationsEnabled || _reminderFailed)) {
+      _messenger.currentState?.showSnackBar(SnackBar(content: Text(_reminderFailed
+        ? '计划已保存，提醒同步失败，请到我的页面重试。'
+        : '计划已保存，系统通知未开启；可在我的页面打开通知设置。')));
+    }
   }
 
   Future<void> _setTheme(ThemeMode mode) async {
@@ -149,9 +197,20 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
     if (current == null || current.kind != RecordKind.task) return;
     setState(() => _pendingStatusIds.add(record.id));
     try {
-      await _save(current.setTaskCompleted(!current.isTaskCompleted));
+      final change = current.isTaskCompleted ? null : current.completeOccurrence();
+      if (change?.next != null) {
+        await widget.store.completeTask(change!.completed, change.next!);
+        if (!mounted) return;
+        setState(() => _records = [..._records.where((r) => r.id != current.id),
+          change.completed, change.next!]);
+        await _syncReminders();
+      } else {
+        await _save(current.setTaskCompleted(!current.isTaskCompleted));
+      }
       _messenger.currentState?.showSnackBar(SnackBar(content:
-        Text(current.isTaskCompleted ? '已恢复为待办' : '计划已完成')));
+        Text(current.isTaskCompleted ? (current.details['next_id'] != null
+            ? '已恢复本次待办，不影响已生成的下一次' : '已恢复为待办') :
+          change?.next != null ? '本次已完成，已生成下一次计划' : '计划已完成')));
     } catch (_) {
       _messenger.currentState?.showSnackBar(const SnackBar(
         content: Text('状态保存失败，计划保持原状，请重试。')));
@@ -235,6 +294,7 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
             await widget.store.deleteRecord(record.id);
             if (mounted) {
               setState(() => _records = _records.where((item) => item.id != record.id).toList());
+              await _syncReminders();
               _messenger.currentState?.showSnackBar(const SnackBar(content: Text('记录已删除')));
             }
           } catch (_) {
@@ -279,10 +339,19 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
               leading: IconButton(tooltip: '返回首页',
                 onPressed: () => setState(() => _tasksOpen = false),
                 icon: const Icon(Icons.arrow_back))),
-            body: SafeArea(child: TasksPage(records: _records,
+            body: SafeArea(child: Column(children: [
+              if ((_reminderFailed || !_notificationsEnabled) && _records.any((r) =>
+                  !r.isPrivate && !r.isTaskCompleted && r.reminderMinute != null))
+                ListTile(leading: const Icon(Icons.notifications_off_outlined),
+                  title: Text(_reminderFailed ? '提醒同步失败' : '系统通知未开启'),
+                  subtitle: const Text('不影响记录计划；开启提醒后需允许通知。'),
+                  trailing: TextButton(onPressed: _reminderFailed ? _syncReminders : _notificationSettings,
+                    child: Text(_reminderFailed ? '重试' : '设置'))),
+              Expanded(child: TasksPage(records: _records,
               onOpen: openDetail, onToggle: _toggleTask,
               pendingIds: _pendingStatusIds,
               onAdd: () => openRecord(kind: RecordKind.task))),
+            ])),
           ),
         );
       }
@@ -333,6 +402,8 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
                   const SizedBox.shrink(),
                   ReviewPage(records: _records, onOpen: openDetail),
                   ProfilePage(themeMode: _theme, onThemeChanged: _setTheme,
+                    notificationsEnabled: _notificationsEnabled, reminderFailed: _reminderFailed,
+                    onNotificationSettings: _notificationSettings, onReminderRetry: _syncReminders,
                     onFinance: openFinance, onPrivate: _openPrivate,
                     onBackup: () => Navigator.of(context).push(MaterialPageRoute<void>(
                       builder: (_) => BackupPage(store: widget.store,

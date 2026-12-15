@@ -9,7 +9,7 @@ import 'package:life_manager/features/calendar/calendar_page.dart';
 import 'package:life_manager/features/record/record_sheet.dart';
 import 'package:life_manager/features/tasks/tasks_page.dart';
 
-import 'app_test.dart' show MemoryStore, FakeDeviceAuth;
+import 'app_test.dart' show MemoryStore, FakeDeviceAuth, TestReminders;
 
 LifeRecord task(String id, {int days = 0, bool private = false,
     bool important = false}) => LifeRecord.create(
@@ -84,7 +84,7 @@ void main() {
     final store = MemoryStore()..records.addAll([
       task('今天练习'), task('秘密计划', private: true), task('明天散步', days: 1),
     ]);
-    await tester.pumpWidget(LifeManagerApp(store: store));
+    await tester.pumpWidget(LifeManagerApp(reminders: TestReminders(), store: store));
     await tester.pumpAndSettle();
     expect(find.text('今天还有 1 条待办'), findsOneWidget);
     await openTasks(tester);
@@ -109,7 +109,7 @@ void main() {
     expect(find.textContaining('· 计划 · 已完成'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpWidget(LifeManagerApp(store: store));
+    await tester.pumpWidget(LifeManagerApp(reminders: TestReminders(), store: store));
     await tester.pumpAndSettle();
     await openTasks(tester);
     expect(find.text('1 条待办 · 1 条已完成'), findsOneWidget);
@@ -127,7 +127,7 @@ void main() {
   testWidgets('failed completion keeps original data and allows retry', (tester) async {
     final store = ControlledStore()..records.add(task('保存失败测试'));
     store.fail = true;
-    await tester.pumpWidget(LifeManagerApp(store: store));
+    await tester.pumpWidget(LifeManagerApp(reminders: TestReminders(), store: store));
     await tester.pumpAndSettle();
     await openTasks(tester);
     final check = find.byKey(const ValueKey('task-check-保存失败测试'));
@@ -146,7 +146,7 @@ void main() {
   testWidgets('pending save disables duplicate completion writes', (tester) async {
     final store = ControlledStore()..records.add(task('慢速保存'));
     store.gate = Completer<void>();
-    await tester.pumpWidget(LifeManagerApp(store: store));
+    await tester.pumpWidget(LifeManagerApp(reminders: TestReminders(), store: store));
     await tester.pumpAndSettle();
     await openTasks(tester);
     final check = find.byKey(const ValueKey('task-check-慢速保存'));
@@ -195,7 +195,7 @@ void main() {
     final store = MemoryStore()..records.add(task('私密事项', private: true));
     final auth = FakeDeviceAuth()..allowed = true;
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pumpWidget(LifeManagerApp(store: store, deviceAuth: auth));
+    await tester.pumpWidget(LifeManagerApp(reminders: TestReminders(), store: store, deviceAuth: auth));
     await tester.pumpAndSettle();
     await openTasks(tester);
     expect(find.text('0 条待办 · 0 条已完成'), findsOneWidget);

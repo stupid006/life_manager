@@ -29,3 +29,10 @@ JSON 根对象 `format: life_manager_backup`、`version: 1`、`created_at`、`re
 - SQLite 仍为 schema v2；备份格式仍为 version 1，新增愿望字段校验，不重建旧库。
 - 训练统计按记录的 local_date 所属月份计算，训练天数按日期去重。仅 weight_grams 为非负整数、sets/reps 为正整数的记录参与组数和训练量汇总；训练量先以整数克乘组次累加，显示 kg·次。没有填写的数据不推断。
 - 汇总与愿望模块在计数和分组前排除私密记录。训练动作按去首尾空白、压缩连续空白、英文小写合并，原始标题不变。
+
+
+## V0.0.6 计划提醒与重复
+
+仍使用 schema v2 的 details：`repeat` 为 none/daily/weekly/monthly（缺省 none）；`reminder_minute` 为 0–1439，当天本地分钟，缺失代表不提醒；`repeat_day` 保存月度原始日号；`next_id` 标记本次已创建的下一条计划，重试及恢复后完成不重复生成。
+
+完成重复计划：事务更新本次 completed_at 和 next_id，同时插入下一次；插入失败整体回滚。下一次保留提醒、重复、隐私与备注，清除 completed_at / next_id。日期变化或重复规则变化后重新取日号，月末压缩不丢原始日号。备份仍为 format version 1，严格验证新字段，旧版无字段仍不提醒、不重复。通知缓存仅存 ID、日期、分钟及已投递标志，不含标题或备注。
