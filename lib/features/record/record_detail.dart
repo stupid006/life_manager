@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/life_record.dart';
 
-enum RecordAction { edit, delete, toggleCompletion }
+enum RecordAction { edit, delete, toggleCompletion, changeWishStatus }
 
 Future<RecordAction?> showRecordDetail(BuildContext context, LifeRecord record, {
   required bool allowPrivate,
@@ -19,6 +19,10 @@ Future<RecordAction?> showRecordDetail(BuildContext context, LifeRecord record, 
           Text('${record.localDate} · ${record.kind.label}'),
           if (record.isTaskCompleted)
             Text('完成于 ${DateTime.parse(record.details['completed_at'] as String).toLocal().toString().substring(0, 16)}'),
+          if (record.kind == RecordKind.wish && record.wishStatus == WishStatus.fulfilled &&
+              record.details['fulfilled_at'] is String &&
+              DateTime.tryParse(record.details['fulfilled_at'] as String) != null)
+            Text('实现于 ${DateTime.parse(record.details['fulfilled_at'] as String).toLocal().toString().substring(0, 16)}'),
           if (record.detailLabels.isNotEmpty) ...[
             const SizedBox(height: 8),
             Wrap(spacing: 8, children: [for (final label in record.detailLabels) Chip(label: Text(label))]),
@@ -28,6 +32,10 @@ Future<RecordAction?> showRecordDetail(BuildContext context, LifeRecord record, 
         ],
       )),
       actions: [
+        if (record.kind == RecordKind.wish)
+          TextButton.icon(
+            onPressed: () => Navigator.pop(context, RecordAction.changeWishStatus),
+            icon: const Icon(Icons.flag_outlined), label: const Text('更改愿望状态')),
         if (record.kind == RecordKind.task)
           TextButton.icon(
             onPressed: () => Navigator.pop(context, RecordAction.toggleCompletion),

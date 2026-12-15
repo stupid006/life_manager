@@ -43,6 +43,12 @@ class RecordBackup {
           throw const FormatException('记录格式错误或 ID 重复');
         }
         final d = record.details;
+        if ((d.containsKey('wish_status') &&
+              !WishStatus.values.any((status) => status.name == d['wish_status'])) ||
+            (d.containsKey('fulfilled_at') && (d['fulfilled_at'] is! String ||
+              DateTime.tryParse(d['fulfilled_at'] as String) == null))) {
+          throw const FormatException('愿望状态或实现时间无效');
+        }
         if ((d.containsKey('mood') && !['开心', '平静', '一般', '低落', '疲惫'].contains(d['mood'])) ||
             (d.containsKey('auto_title') && d['auto_title'] is! bool) ||
             (d.containsKey('priority') && !['普通', '重要'].contains(d['priority'])) ||

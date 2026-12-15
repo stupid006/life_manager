@@ -16,6 +16,13 @@ enum RecordKind {
   final IconData icon;
 }
 
+enum WishStatus {
+  wishlist('想做'), active('进行中'), fulfilled('已实现');
+
+  const WishStatus(this.label);
+  final String label;
+}
+
 class LifeRecord {
   const LifeRecord({
     required this.id,
@@ -54,12 +61,32 @@ class LifeRecord {
       isTaskCompleted ? '已完成' : '待办',
       if (details['priority'] != null) '优先级：${details['priority']}',
     ],
-    RecordKind.wish => [if (details['category'] != null) '分类：${details['category']}'],
+    RecordKind.wish => [wishStatus.label,
+      if (details['category'] != null) '分类：${details['category']}'],
     RecordKind.finance => [],
   };
 
   bool get isFinancial => kind == RecordKind.finance;
   bool get isPrivate => privacy == 'private';
+  WishStatus get wishStatus => WishStatus.values.firstWhere(
+    (status) => status.name == details['wish_status'],
+    orElse: () => WishStatus.wishlist,
+  );
+
+  LifeRecord setWishStatus(WishStatus status, {DateTime? at}) {
+    if (kind != RecordKind.wish) throw StateError('Only wishes have wish status');
+    if (wishStatus == status) return this;
+    final stamp = (at ?? DateTime.now()).toUtc().toIso8601String();
+    final updatedDetails = {...details, 'wish_status': status.name};
+    if (status == WishStatus.fulfilled) {
+      updatedDetails['fulfilled_at'] = stamp;
+    } else {
+      updatedDetails.remove('fulfilled_at');
+    }
+    return LifeRecord.fromMap({...toMap(),
+      'updated_at': stamp, 'details': jsonEncode(updatedDetails),
+    });
+  }
   bool get isTaskCompleted => kind == RecordKind.task &&
       details['completed_at'] is String &&
       DateTime.tryParse(details['completed_at'] as String) != null;
@@ -135,6 +162,11 @@ class LifeRecord {
         ...(details ?? (kind == this.kind ? this.details : const <String, Object?>{})),
         if (kind == RecordKind.task && this.kind == RecordKind.task && isTaskCompleted)
           'completed_at': this.details['completed_at'],
+        if (kind == RecordKind.wish && this.kind == RecordKind.wish) ...{
+          'wish_status': wishStatus.name,
+          if (this.details['fulfilled_at'] != null)
+            'fulfilled_at': this.details['fulfilled_at'],
+        },
       }),
     );
   }

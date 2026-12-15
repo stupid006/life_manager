@@ -15,6 +15,8 @@ import 'features/privacy/private_space.dart';
 import 'features/tasks/tasks_page.dart';
 import 'features/backup/backup_files.dart';
 import 'features/backup/backup_page.dart';
+import 'features/wishes/wishes_page.dart';
+import 'features/workouts/workouts_page.dart';
 
 class LifeManagerApp extends StatefulWidget {
   const LifeManagerApp({super.key, required this.store, this.deviceAuth});
@@ -32,7 +34,8 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
   bool _failed = false;
   int _tab = 0;
   bool _tasksOpen = false;
-  final _pendingTaskIds = <String>{};
+  RecordKind? _module;
+  final _pendingStatusIds = <String>{};
   bool _privateUnlocked = false;
   bool _authenticating = false;
   int _privateEpoch = 0;
@@ -138,13 +141,13 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
   }
 
   Future<void> _toggleTask(LifeRecord record) async {
-    if (_pendingTaskIds.contains(record.id) ||
+    if (_pendingStatusIds.contains(record.id) ||
         (record.isPrivate && !_privateUnlocked)) {
       return;
     }
     final current = _records.where((item) => item.id == record.id).firstOrNull;
     if (current == null || current.kind != RecordKind.task) return;
-    setState(() => _pendingTaskIds.add(record.id));
+    setState(() => _pendingStatusIds.add(record.id));
     try {
       await _save(current.setTaskCompleted(!current.isTaskCompleted));
       _messenger.currentState?.showSnackBar(SnackBar(content:
@@ -153,11 +156,30 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
       _messenger.currentState?.showSnackBar(const SnackBar(
         content: Text('状态保存失败，计划保持原状，请重试。')));
     } finally {
-      if (mounted) setState(() => _pendingTaskIds.remove(record.id));
+      if (mounted) setState(() => _pendingStatusIds.remove(record.id));
     }
   }
 
   final _messenger = GlobalKey<ScaffoldMessengerState>();
+
+  Future<void> _changeWishStatus(LifeRecord record, WishStatus status) async {
+    if (_pendingStatusIds.contains(record.id)) return;
+    final current = _records.where((item) => item.id == record.id).firstOrNull;
+    if (current == null || current.kind != RecordKind.wish ||
+        (current.isPrivate && !_privateUnlocked) || current.wishStatus == status) {
+      return;
+    }
+    setState(() => _pendingStatusIds.add(record.id));
+    try {
+      await _save(current.setWishStatus(status));
+      _messenger.currentState?.showSnackBar(SnackBar(content: Text('愿望已设为${status.label}')));
+    } catch (_) {
+      _messenger.currentState?.showSnackBar(const SnackBar(
+        content: Text('状态保存失败，愿望保持原状，请重试。')));
+    } finally {
+      if (mounted) setState(() => _pendingStatusIds.remove(record.id));
+    }
+  }
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -177,7 +199,7 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
       }
 
       Future<void> openDetail(LifeRecord record) async {
-        if (_pendingTaskIds.contains(record.id)) return;
+        if (_pendingStatusIds.contains(record.id)) return;
         if (record.isPrivate && !_privateUnlocked) {
           await _openPrivate();
           return;
@@ -195,6 +217,17 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
           });
         } else if (action == RecordAction.toggleCompletion) {
           await _toggleTask(record);
+        } else if (action == RecordAction.changeWishStatus) {
+          final status = await showDialog<WishStatus>(context: context,
+            builder: (context) => SimpleDialog(title: const Text('愿望状态'), children: [
+              for (final status in WishStatus.values)
+                SimpleDialogOption(onPressed: () => Navigator.pop(context, status),
+                  child: Padding(padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Text(status.label))),
+            ]));
+          if (status != null && mounted && authorized()) {
+            await _changeWishStatus(record, status);
+          }
         } else if (action == RecordAction.delete) {
           final confirmed = await confirmDelete(context);
           if (!confirmed || !mounted || !authorized()) return;
@@ -248,8 +281,28 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
                 icon: const Icon(Icons.arrow_back))),
             body: SafeArea(child: TasksPage(records: _records,
               onOpen: openDetail, onToggle: _toggleTask,
-              pendingIds: _pendingTaskIds,
+              pendingIds: _pendingStatusIds,
               onAdd: () => openRecord(kind: RecordKind.task))),
+          ),
+        );
+      }
+      if (_module != null) {
+        final wishModule = _module == RecordKind.wish;
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, result) {
+            if (!didPop) setState(() => _module = null);
+          },
+          child: Scaffold(
+            appBar: AppBar(title: Text(wishModule ? '我的愿望' : '训练回顾'),
+              leading: IconButton(tooltip: '返回首页',
+                onPressed: () => setState(() => _module = null), icon: const Icon(Icons.arrow_back))),
+            body: SafeArea(child: wishModule
+              ? WishesPage(records: _records, onOpen: openDetail,
+                  onAdd: () => openRecord(kind: RecordKind.wish),
+                  onStatus: _changeWishStatus, pendingIds: _pendingStatusIds)
+              : WorkoutsPage(records: _records, onOpen: openDetail,
+                  onAdd: () => openRecord(kind: RecordKind.workout))),
           ),
         );
       }
@@ -272,7 +325,9 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
                     onAdd: (kind) => openRecord(kind: kind), onFinance: openFinance,
                     onOpen: openDetail,
                     onTasks: () => setState(() => _tasksOpen = true),
-                    onToggleTask: _toggleTask, pendingTaskIds: _pendingTaskIds),
+                    onWishes: () => setState(() => _module = RecordKind.wish),
+                    onWorkouts: () => setState(() => _module = RecordKind.workout),
+                    onToggleTask: _toggleTask, pendingTaskIds: _pendingStatusIds),
                   CalendarPage(records: _records,
                     onAdd: (date) => openRecord(date: date), onOpen: openDetail),
                   const SizedBox.shrink(),
