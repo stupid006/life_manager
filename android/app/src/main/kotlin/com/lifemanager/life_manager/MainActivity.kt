@@ -1,6 +1,12 @@
 package com.lifemanager.life_manager
 
 import android.os.Bundle
+import android.os.Build
+import android.Manifest
+import android.provider.Settings
+import android.net.Uri
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import android.app.Activity
 import android.content.Intent
 import android.view.WindowManager
@@ -12,6 +18,7 @@ import java.nio.ByteBuffer
 import kotlin.concurrent.thread
 
 class MainActivity : FlutterFragmentActivity() {
+    private var notificationPermission: MethodChannel.Result? = null
     private var pending: MethodChannel.Result? = null
     private var exportText: String? = null
     private val maxBytes = 10 * 1024 * 1024
@@ -23,6 +30,38 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "life_manager/reminders")
+            .setMethodCallHandler { call, result ->
+                try {
+                    when (call.method) {
+                        "sync" -> result.success(ReminderScheduler.sync(this,
+                            call.argument<List<Map<String, Any?>>>("entries") ?: emptyList()))
+                        "requestPermission" -> {
+                            if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this,
+                                    Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                                if (notificationPermission != null) result.error("busy", "Permission pending", null)
+                                else {
+                                    notificationPermission = result
+                                    requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 703)
+                                }
+                            } else result.success(ReminderScheduler.enabled(this))
+                        }
+                        "settings" -> {
+                            val intent = if (Build.VERSION.SDK_INT >= 26)
+                                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                    .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                            else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                                .setData(Uri.parse("package:$packageName"))
+                            startActivity(intent)
+                            result.success(null)
+                        }
+                        else -> result.notImplemented()
+                    }
+                } catch (_: Exception) {
+                    notificationPermission = null
+                    result.error("reminders", "Cannot update reminders", null)
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "life_manager/backup")
             .setMethodCallHandler { call, result ->
                 if (call.method != "save" && call.method != "pick") {
@@ -93,7 +132,17 @@ class MainActivity : FlutterFragmentActivity() {
         }
     }
 
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 703) {
+            notificationPermission?.success(ReminderScheduler.enabled(this))
+            notificationPermission = null
+        }
+    }
+
     override fun onDestroy() {
+        notificationPermission?.error("closed", "Activity closed", null)
+        notificationPermission = null
         pending?.error("closed", "Activity closed", null)
         pending = null
         exportText = null

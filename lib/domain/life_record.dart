@@ -162,6 +162,8 @@ class LifeRecord {
         ...(details ?? (kind == this.kind ? this.details : const <String, Object?>{})),
         if (kind == RecordKind.task && this.kind == RecordKind.task && isTaskCompleted)
           'completed_at': this.details['completed_at'],
+        if (kind == RecordKind.task && this.kind == RecordKind.task && this.details['next_id'] != null)
+          'next_id': this.details['next_id'],
         if (kind == RecordKind.wish && this.kind == RecordKind.wish) ...{
           'wish_status': wishStatus.name,
           if (this.details['fulfilled_at'] != null)

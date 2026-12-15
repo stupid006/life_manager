@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/life_record.dart';
+import '../../domain/task_schedule.dart';
 
 enum RecordAction { edit, delete, toggleCompletion, changeWishStatus }
 
@@ -17,6 +18,9 @@ Future<RecordAction?> showRecordDetail(BuildContext context, LifeRecord record, 
         mainAxisSize: MainAxisSize.min,
         children: [
           Text('${record.localDate} · ${record.kind.label}'),
+          if (record.kind == RecordKind.task) Text(taskScheduleLabel(record)),
+          if (record.details['next_id'] != null)
+            const Text('已生成下一次；恢复或删除本条不影响下一次。'),
           if (record.isTaskCompleted)
             Text('完成于 ${DateTime.parse(record.details['completed_at'] as String).toLocal().toString().substring(0, 16)}'),
           if (record.kind == RecordKind.wish && record.wishStatus == WishStatus.fulfilled &&

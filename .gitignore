@@ -42,3 +42,5 @@ private_data/
 __pycache__/
 *.pyc
 LifeManager-backups/
+
+!/android/app/src/test/

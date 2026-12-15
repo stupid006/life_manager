@@ -3,13 +3,19 @@ import 'package:flutter/material.dart';
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key, required this.themeMode,
     required this.onThemeChanged, required this.onFinance,
-    required this.onPrivate, required this.authenticating, required this.onBackup});
+    required this.onPrivate, required this.authenticating, required this.onBackup,
+    required this.notificationsEnabled, required this.reminderFailed,
+    required this.onNotificationSettings, required this.onReminderRetry});
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeChanged;
   final VoidCallback onFinance;
   final VoidCallback onPrivate;
   final bool authenticating;
   final VoidCallback onBackup;
+  final bool notificationsEnabled;
+  final bool reminderFailed;
+  final VoidCallback onNotificationSettings;
+  final VoidCallback onReminderRetry;
 
   @override
   Widget build(BuildContext context) => ListView(
@@ -53,6 +59,13 @@ class ProfilePage extends StatelessWidget {
         trailing: const Icon(Icons.chevron_right),
         onTap: onBackup,
       )),
+      Card(child: ListTile(
+        leading: const Icon(Icons.notifications_outlined), title: const Text('计划提醒'),
+        subtitle: Text(reminderFailed ? '提醒同步失败，点此重试' : notificationsEnabled
+          ? '通知已允许 · 每条计划单独设置，默认不提醒' : '系统通知未开启 · 点此设置'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: reminderFailed ? onReminderRetry : onNotificationSettings,
+      )),
       const Card(child: ListTile(
         leading: Icon(Icons.auto_awesome_outlined),
         title: Text('AI 助手'),
@@ -61,7 +74,7 @@ class ProfilePage extends StatelessWidget {
       const Card(child: ListTile(
         leading: Icon(Icons.info_outline),
         title: Text('Life Manager'),
-        subtitle: Text('V0.0.5 · 固定签名新版 · 旧记录请从备份导入'),
+        subtitle: Text('V0.0.6 · 固定签名新版 · 旧记录请从备份导入'),
       )),
     ],
   );

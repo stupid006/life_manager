@@ -31,6 +31,12 @@ class MemoryStore implements RecordStore {
     records[index] = record;
   }
   @override
+  Future<void> completeTask(LifeRecord completed, LifeRecord next) async {
+    if (records.any((r) => r.id == next.id)) throw StateError('Duplicate');
+    await updateRecord(completed);
+    records.add(next);
+  }
+  @override
   Future<void> deleteRecord(String id) async {
     records.removeWhere((item) => item.id == id);
   }
