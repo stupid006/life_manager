@@ -5,6 +5,7 @@ abstract interface class RecordStore {
   Future<void> saveRecord(LifeRecord record);
   Future<void> updateRecord(LifeRecord record);
   Future<void> deleteRecord(String id);
+  Future<int> importRecords(List<LifeRecord> records);
   Future<String?> readSetting(String key);
   Future<void> writeSetting(String key, String value);
 }

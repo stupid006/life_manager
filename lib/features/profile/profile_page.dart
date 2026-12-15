@@ -3,12 +3,13 @@ import 'package:flutter/material.dart';
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key, required this.themeMode,
     required this.onThemeChanged, required this.onFinance,
-    required this.onPrivate, required this.authenticating});
+    required this.onPrivate, required this.authenticating, required this.onBackup});
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeChanged;
   final VoidCallback onFinance;
   final VoidCallback onPrivate;
   final bool authenticating;
+  final VoidCallback onBackup;
 
   @override
   Widget build(BuildContext context) => ListView(
@@ -45,10 +46,12 @@ class ProfilePage extends StatelessWidget {
             child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.chevron_right),
         onTap: authenticating ? null : onPrivate,
       )),
-      const Card(child: ListTile(
-        leading: Icon(Icons.lock_outline),
-        title: Text('本地数据'),
-        subtitle: Text('本版本使用设备本地数据库，不连接云端。卸载会丢失记录，暂无备份功能。'),
+      Card(child: ListTile(
+        leading: const Icon(Icons.save_alt),
+        title: const Text('备份与恢复'),
+        subtitle: const Text('导出到自己的文件 · 合并恢复不覆盖已有记录'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onBackup,
       )),
       const Card(child: ListTile(
         leading: Icon(Icons.auto_awesome_outlined),
@@ -58,7 +61,7 @@ class ProfilePage extends StatelessWidget {
       const Card(child: ListTile(
         leading: Icon(Icons.info_outline),
         title: Text('Life Manager'),
-        subtitle: Text('V0.0.3 · 测试版'),
+        subtitle: Text('V0.0.4 · 固定签名新版 · 旧记录请从备份导入'),
       )),
     ],
   );

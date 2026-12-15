@@ -4,6 +4,7 @@ import 'package:life_manager/app.dart';
 import 'package:life_manager/data/record_store.dart';
 import 'package:life_manager/domain/life_record.dart';
 import 'package:life_manager/features/calendar/calendar_page.dart';
+import 'package:life_manager/features/home/home_page.dart';
 import 'package:life_manager/features/privacy/device_auth.dart';
 
 class FakeDeviceAuth implements DeviceAuth {
@@ -34,6 +35,16 @@ class MemoryStore implements RecordStore {
     records.removeWhere((item) => item.id == id);
   }
   @override
+  Future<int> importRecords(List<LifeRecord> incoming) async {
+    var added = 0;
+    for (final record in incoming) {
+      if (records.any((item) => item.id == record.id)) continue;
+      records.add(record);
+      added++;
+    }
+    return added;
+  }
+  @override
   Future<String?> readSetting(String key) async => settings[key];
   @override
   Future<void> writeSetting(String key, String value) async {
@@ -56,6 +67,8 @@ void main() {
     await tester.pumpWidget(LifeManagerApp(store: store));
     await tester.pumpAndSettle();
     expect(find.byType(NavigationDestination), findsNWidgets(5));
+    await tester.scrollUntilVisible(find.text('普通日记'), 150,
+      scrollable: find.descendant(of: find.byType(HomePage), matching: find.byType(Scrollable)).first);
     expect(find.text('普通日记'), findsOneWidget);
     expect(find.text('测试金额 123456'), findsNothing);
     expect(find.text('私密标题'), findsNothing);
@@ -67,7 +80,7 @@ void main() {
     expect(find.text('记录生活'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.byKey(const ValueKey('record-title')), findsNothing);
-    await tester.tap(find.text('平静'));
+    await tester.tap(find.widgetWithText(ChoiceChip, '平静'));
     await tester.enterText(find.byKey(const ValueKey('record-note')), '新增测试记录');
     await tester.ensureVisible(find.text('保存记录'));
     await tester.tap(find.text('保存记录'));
@@ -119,7 +132,8 @@ void main() {
     store.records.add(sample(RecordKind.diary, '原始标题'));
     await tester.pumpWidget(LifeManagerApp(store: store));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('原始标题'));
+    await tester.scrollUntilVisible(find.text('原始标题'), 150,
+      scrollable: find.descendant(of: find.byType(HomePage), matching: find.byType(Scrollable)).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('原始标题'));
     await tester.pumpAndSettle();

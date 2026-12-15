@@ -62,7 +62,8 @@ class RecordTile extends StatelessWidget {
             maxLines: 2, overflow: TextOverflow.ellipsis),
         subtitle: Text(hidden
             ? '${record.localDate} · 内容已隐藏'
-            : '${record.localDate} · ${record.kind.label}'),
+            : '${record.localDate} · ${record.kind.label}'
+              '${record.kind == RecordKind.task ? (record.isTaskCompleted ? ' · 已完成' : ' · 待办') : ''}'),
         trailing: record.isFinancial ? null : const Icon(Icons.chevron_right),
         onTap: record.isFinancial ? null : () => onOpen(record),
       ),

@@ -1,0 +1,27 @@
+# 固定签名发布
+
+## 不可变约定
+
+- 从 V0.0.4 起正式测试交付包名 `com.lifemanager.app`，namespace/Kotlin 类仍为 `com.lifemanager.life_manager`。
+- `pubspec.yaml` 的 build number 必须递增：本轮 `0.0.4+4`。
+- 证书 SHA256 固定在 `docs/signing-certificate.sha256`。后续不能为图方便重新生成私钥、改包名或回退临时 debug 签名。
+- 首个持久化 PKCS12 密钥已私下保存为 `LifeManager-private-signing-backup.zip`，内含密钥、密码文件与证书；绝不能上传至公开 Git 仓库或 GitHub Actions artifacts。后续开发会话在用户私有已保存文件中按此文件名检索并恢复；若无法取得，停止发行签名步骤，不能自动新建替代密钥。
+
+## 构建与交付
+
+CI 构建无签名 release APK，`*-unsigned` artifact 仅用于内部交接。当前 GitHub 连接器不能配置 Actions secrets，浏览器未登录；没有假装配置成功。最终发行在受控工作环境完成签名并私下交付，签名之前不得将中间 APK 提供给用户安装。
+
+```bash
+python scripts/sign_apk.py \
+  --apk input-unsigned.apk --output dist/LifeManager-v0.0.4.apk \
+  --key /private/life-manager-release.p12 --password /private/password.txt \
+  --tools /path/to/android-sdk/build-tools/35.0.0
+```
+
+脚本在签名前校验密钥证书、固定包名和非 debug 构建；执行 16 KB 对齐、apksigner 签名及校验，并输出 APK SHA256 与签名验证报告。证书不匹配直接失败，输出文件存在时拒绝覆盖。
+
+后续可由用户把同一密钥配置为 GitHub Actions secrets，实现 CI 内签名；该步骤尚未完成，不影响当前私下签名交付。不能把缓存当成唯一密钥保管位置，缓存失效会再次导致签名改变。
+
+## 旧版本
+
+旧包名及随机签名无法与新签名直接兼容。V0.0.4 采用一次性并行安装，保留旧 APP 与数据，待备份验证后迁移。新包未来不再换包名；不得要求用户通过卸载来进行常规升级。

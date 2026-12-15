@@ -89,6 +89,22 @@ class SqliteStore implements RecordStore {
   }
 
   @override
+  Future<int> importRecords(List<LifeRecord> records) async {
+    final db = await _db;
+    return db.transaction((txn) async {
+      var added = 0;
+      for (final record in records) {
+        final existing = await txn.query('records', columns: ['id'],
+          where: 'id = ?', whereArgs: [record.id], limit: 1);
+        if (existing.isNotEmpty) continue;
+        await txn.insert('records', record.toMap());
+        added++;
+      }
+      return added;
+    });
+  }
+
+  @override
   Future<String?> readSetting(String key) async {
     final db = await _db;
     final rows = await db.query('settings',

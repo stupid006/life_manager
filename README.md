@@ -1,45 +1,49 @@
 # Life Manager
 
-个人生活管理系统：一款功能丰富但使用轻松的个人生活管理 APP。
+个人生活管理系统：功能丰富，但使用轻松。Android 优先、Material 3、本地数据优先、模块化；首页不显示资产或消费金额，不设技能树、人生评分或强制打卡，AI 不作为核心功能依赖。
 
-## 产品原则
+## V0.0.4 — 计划管理与安全升级基础
 
-Android 优先、现代 Material 3、本地数据优先、模块化；首页不显示资产或消费金额，不设置技能树或人生评分，不强制打卡，AI 辅助而非强制依赖。
+- 继承五栏导航、浅深色主题、全屏分类记录、SQLite、月历、回顾及设备验证私密空间。
+- 首页待办勾选、独立计划页、按日期分组、搜索、待办/已完成筛选、恢复待办。编辑已完成计划保留完成时间。
+- 我的 → 备份与恢复：设备验证后导出 JSON；整包校验后事务合并，已有 ID 保留本机版本。备份包含私密记录且未加密，请妥善保存。
+- 改为固定签名的 release APK；发行包名永久固定为 `com.lifemanager.app`。旧版随机 debug 签名导致无法覆盖安装，已停止将临时 debug APK 作为交付版本。
 
-## V0.0.3（开发测试版）
+## 已有旧版记录？先不要卸载
 
-在 Android 基础框架上补充记录详情、编辑、删除确认及 SQLite 持久化自动化测试：五栏导航、浅色/深色/跟随系统、文字快速记录、本地 SQLite、月历与基础回顾。私密空间使用 Android 系统身份验证，失焦锁定；尚未加密数据库。本版本全应用禁止常规截图。财务只提供独立入口，尚未实现真实账本；AI、附件、备份、完整健身/待办/愿望模型均未完成。请勿将测试版作为唯一数据保存位置。
+V0.0.1–V0.0.3 使用旧包名 `com.lifemanager.life_manager`，CI 未留存每轮临时签名私钥。没有旧私钥无法原地升级，也不能从 APK 的公钥证书还原私钥。
 
-V0.0.3 重构全屏快速记录：日记正文优先、标题选填、心情；训练动作与重量/组次；计划优先级；愿望分类；未保存退出确认。SQLite v2 增量迁移保留旧记录。财务、附件与录音仍未开放。
+V0.0.4 显示为“Life Manager 新版”，与旧版并存，安装不会删除旧记录。旧数据仍在旧 APP，不会自动出现在新版。方便连接 Windows 电脑时，使用 [旧版只读导出工具](scripts/export_legacy_data.py)，随后在新版“我的 → 备份与恢复”导入 JSON。详细说明见 [升级与数据保留](docs/UPGRADE_AND_BACKUP.md)。不要在核对导入完成前卸载旧版。
 
-当前交付状态以 [开发进度](docs/DEVELOPMENT_PROGRESS.md) 和 [Android CI](https://github.com/stupid006/life_manager/actions/workflows/android-ci.yml) 为准，只有分析、测试、构建实际成功后才算通过。
+从 V0.0.4 新包开始，后续使用相同包名、相同持久化签名及递增 versionCode 覆盖升级。安卓真机升级验证仍需实际设备。
 
 ## 获取 APK
 
-打开 Android CI，选择成功的 V0.0.3 构建，下载 Artifacts 中的 LifeManager-v0.0.3-debug ZIP，解压 APK 后安装。测试包使用 debug 签名，不是正式发布包；构建产物保留 30 天。
+下载实际签名并校验的 `LifeManager-v0.0.4.apk`，交付记录见 [开发进度](docs/DEVELOPMENT_PROGRESS.md)。GitHub Actions 中 `*-unsigned` 是未签名中间产物，不能安装，也不作为最终交付。签名和后续发布规则见 [签名发布](docs/RELEASE_SIGNING.md)。
 
-## 开发
+## 验证与开发
 
-Flutter 3.32.8 / Dart 3.8 / Java 17 / SQLite。GitHub Actions 提供云端构建，不需要本地环境。开发者如需本地复现：
+Flutter 3.32.8 / Dart 3.8 / Java 17 / SQLite。现有 CI 进行静态分析、Flutter 测试、Python 迁移工具测试和 release APK 编译。
 
 ```bash
 bash scripts/bootstrap_android.sh
 flutter pub get
 flutter analyze
 flutter test
-flutter build apk --debug
+python -m unittest discover -s scripts/tests -v
+flutter build apk --release
 ```
 
-Android Gradle 包装器及默认资源由固定 Flutter 版本生成；自定义 Android Manifest 和 Kotlin Activity 已纳入版本管理。
+Android Gradle 包装器及资源由固定 Flutter 版本生成；Manifest、Kotlin Activity、app/build.gradle.kts 纳入版本管理。release 不回退至 debug 签名。
+
+## 当前限制
+
+数据库及 JSON 备份未加密；私密空间主要保护界面访问，全应用防常规截屏。财务仅有独立占位入口；附件、录音、提醒、重复任务、完整健身和愿望状态、AI 尚未完成。真实手机安装、文件选择器、系统验证及跨版本升级仍需真机验收。测试版不要作为唯一数据保存位置。
 
 ## 目录与文档
 
-- lib/core：主题、日期工具
-- lib/domain：记录模型
-- lib/data：存储接口和 SQLite
-- lib/features：各模块页面
-- lib/shared：公共组件
-- test：单元与组件测试
-- [产品需求](docs/PRD.md) · [界面设计](docs/UI_DESIGN.md) · [数据模型](docs/DATA_MODEL.md) · [AI 设计](docs/AI_DESIGN.md) · [路线图](docs/ROADMAP.md) · [Git 规范](docs/GIT_GUIDE.md)
+`lib/core` 主题与日期；`lib/domain` 模型；`lib/data` SQLite 与备份；`lib/features` 页面；`lib/shared` 公共组件；`test` 测试；`scripts` 构建、签名和迁移。
 
-公开仓库：禁止提交真实生活记录、公司资料、密钥、数据库和个人备份。
+[产品需求](docs/PRD.md) · [界面设计](docs/UI_DESIGN.md) · [数据模型](docs/DATA_MODEL.md) · [AI 设计](docs/AI_DESIGN.md) · [路线图](docs/ROADMAP.md) · [Git 规范](docs/GIT_GUIDE.md)
+
+公开仓库禁止提交真实记录、公司资料、私钥、密码、数据库及个人备份。

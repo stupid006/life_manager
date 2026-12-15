@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../core/date_utils.dart';
 import '../../domain/life_record.dart';
+import '../../domain/task_queries.dart';
 import '../../shared/section_widgets.dart';
+import '../tasks/task_tile.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({
@@ -11,18 +13,25 @@ class HomePage extends StatelessWidget {
     required this.onAdd,
     required this.onFinance,
     required this.onOpen,
+    required this.onTasks,
+    required this.onToggleTask,
+    required this.pendingTaskIds,
   });
   final List<LifeRecord> records;
   final ValueChanged<RecordKind> onAdd;
   final VoidCallback onFinance;
   final ValueChanged<LifeRecord> onOpen;
+  final VoidCallback onTasks;
+  final ValueChanged<LifeRecord> onToggleTask;
+  final Set<String> pendingTaskIds;
 
   @override
   Widget build(BuildContext context) {
     final today = dateKey(DateTime.now());
     final visible = records.where((r) => !r.isFinancial && !r.isPrivate);
-    final tasks = visible.where((r) =>
-        r.kind == RecordKind.task && r.localDate == today).toList();
+    final pending = publicTasks(records).where((r) => !r.isTaskCompleted);
+    final tasks = pending.where((r) => r.localDate == today).toList();
+    final earlier = pending.where((r) => r.localDate.compareTo(today) < 0).length;
     final recent = visible.take(5).toList();
     final theme = Theme.of(context);
     return ListView(
@@ -44,7 +53,9 @@ class HomePage extends StatelessWidget {
                 )),
                 const SizedBox(height: 12),
                 Text(tasks.isEmpty ? '还没有安排，给自己留一点空间。'
-                    : '今天有 ${tasks.length} 条计划',
+                    : '今天还有 ${tasks.length} 条待办',
+                    style: TextStyle(color: theme.colorScheme.onPrimaryContainer)),
+                if (earlier > 0) Text('还有 $earlier 条之前的待办',
                     style: TextStyle(color: theme.colorScheme.onPrimaryContainer)),
                 const SizedBox(height: 8),
                 FilledButton.tonalIcon(
@@ -52,11 +63,13 @@ class HomePage extends StatelessWidget {
                   icon: const Icon(Icons.add),
                   label: const Text('添加计划'),
                 ),
+                TextButton(onPressed: onTasks, child: const Text('查看全部计划')),
               ],
             ),
           ),
         ),
-        for (final task in tasks.take(3)) RecordTile(task, onOpen: onOpen),
+        for (final task in tasks.take(3)) TaskTile(record: task, onOpen: onOpen,
+          onToggle: onToggleTask, busy: pendingTaskIds.contains(task.id)),
         const SectionTitle('快捷入口'),
         Wrap(
           spacing: 8,

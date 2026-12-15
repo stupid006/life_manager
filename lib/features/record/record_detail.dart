@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/life_record.dart';
 
-enum RecordAction { edit, delete }
+enum RecordAction { edit, delete, toggleCompletion }
 
 Future<RecordAction?> showRecordDetail(BuildContext context, LifeRecord record, {
   required bool allowPrivate,
@@ -17,6 +17,8 @@ Future<RecordAction?> showRecordDetail(BuildContext context, LifeRecord record, 
         mainAxisSize: MainAxisSize.min,
         children: [
           Text('${record.localDate} · ${record.kind.label}'),
+          if (record.isTaskCompleted)
+            Text('完成于 ${DateTime.parse(record.details['completed_at'] as String).toLocal().toString().substring(0, 16)}'),
           if (record.detailLabels.isNotEmpty) ...[
             const SizedBox(height: 8),
             Wrap(spacing: 8, children: [for (final label in record.detailLabels) Chip(label: Text(label))]),
@@ -26,6 +28,11 @@ Future<RecordAction?> showRecordDetail(BuildContext context, LifeRecord record, 
         ],
       )),
       actions: [
+        if (record.kind == RecordKind.task)
+          TextButton.icon(
+            onPressed: () => Navigator.pop(context, RecordAction.toggleCompletion),
+            icon: Icon(record.isTaskCompleted ? Icons.undo : Icons.check),
+            label: Text(record.isTaskCompleted ? '恢复待办' : '标记完成')),
         TextButton(onPressed: () => Navigator.pop(context, RecordAction.delete),
             child: Text('删除', style: TextStyle(color: Theme.of(context).colorScheme.error))),
         TextButton(onPressed: () => Navigator.pop(context, RecordAction.edit),

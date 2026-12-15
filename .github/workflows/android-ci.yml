@@ -28,22 +28,24 @@ jobs:
         run: bash scripts/bootstrap_android.sh
       - name: Resolve dependencies
         run: flutter pub get
+      - name: Migration helper tests
+        run: python -m unittest discover -s scripts/tests -v
       - name: Static analysis
         run: flutter analyze
       - name: Widget and unit tests
         run: flutter test
-      - name: Build test APK
-        run: flutter build apk --debug
+      - name: Build unsigned release APK
+        run: flutter build apk --release
       - name: Verify and stage APK
         run: |
           mkdir -p dist
-          cp build/app/outputs/flutter-apk/app-debug.apk dist/LifeManager-v0.0.3-debug.apk
-          test -s dist/LifeManager-v0.0.3-debug.apk
+          cp build/app/outputs/flutter-apk/app-release.apk dist/LifeManager-v0.0.4-unsigned.apk
+          test -s dist/LifeManager-v0.0.4-unsigned.apk
           cd dist
-          sha256sum LifeManager-v0.0.3-debug.apk > SHA256SUMS.txt
+          sha256sum LifeManager-v0.0.4-unsigned.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: LifeManager-v0.0.3-debug
+          name: LifeManager-v0.0.4-unsigned
           path: dist/
           if-no-files-found: error
           retention-days: 30
