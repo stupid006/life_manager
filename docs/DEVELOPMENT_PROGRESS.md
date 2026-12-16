@@ -172,10 +172,25 @@ flutter analyze、flutter test、flutter build apk --debug 全部成功后才可
 实现依据：[Android 定时任务](https://developer.android.com/develop/background-work/services/alarms)、[通知权限](https://developer.android.com/develop/ui/compose/notifications/notification-permission)、[通知频道](https://developer.android.com/develop/ui/compose/notifications/channels)。
 
 
-## V0.0.7 — 独立财务账本（开发中）
+## V0.0.7 — 独立财务账本
 
 - 用户确认启动上一轮建议的账户、收支/转账及余额快照。本轮人民币单币种，整数分计算；不强制逐笔记账，首页不出现资产金额。
 - 财务独立表和页面，支持账户期初、归档/恢复，流水编辑/删除与月度收入支出，转账双边余额同步推导，快照及差额独立观察、不累计。
 - SQLite 增量迁移 schema v2 → v3；备份 v2 包含完整账本并保留 v1 导入。合并校验完整引用、日期、同日快照冲突，单事务写入所有类别，已有 ID 不覆盖。
-- 测试将覆盖精确金额、转账守恒、编辑删除重算、归档、迁移保留、快照不累计、跨域备份回滚、首页隐私与窄屏交互。
-- 分支 feature/v0.0.7-finance，版本 0.0.7+7；CI / 固定签名 APK 待验证。预算、多币种、附件、数据库加密和银行同步不在本轮范围。仍需保留旧包，真实手机覆盖安装与数据迁移待验收。
+- 测试已覆盖精确金额、转账守恒、编辑删除重算、归档、迁移保留、快照不累计、跨域备份回滚、首页隐私与窄屏交互。
+- 分支 feature/v0.0.7-finance，版本 0.0.7+7；CI / 固定签名 APK 已验证，PR #8 已合并 main。预算、多币种、附件、数据库加密和银行同步不在本轮范围。仍需保留旧包，真实手机覆盖安装与数据迁移待验收。
+
+
+### V0.0.7 最终验证与交付（2026-12-16，Asia/Shanghai）
+
+- 验证源码提交：`28f0735414c89038e48ae2b3fa2fa4933685400d`，源码树 `6dd52b7e2d48e2c354223a4154f3c519c54b7467`。
+- [PR CI](https://github.com/stupid006/life_manager/actions/runs/49705059081) 重试成功：静态分析无问题，58 项 Flutter 测试、5 项 Python 测试、2 项 Android 原生时间测试通过；release APK 编译和上传成功。
+- 回归修正：编辑器括号错误；转账界面测试明确滚动账本外层列表。最终构建首轮遇到 Maven HTTP 429，使用相同提交重试后通过，未更换签名或依赖来源。
+- [PR #8](https://github.com/stupid006/life_manager/pull/8) 已合并 main，合并提交 `c0666d54c57da7766d71d604f67b51539190eca0`。
+- 实际签名交付 `LifeManager-v0.0.7.apk`，24,106,117 字节，已保存到用户私有文件并通过本轮对话提供下载。SHA256：`19c4e55793e30f5766e72f31b1a67bf2de9e0432f2ebb0dc7f902c1d525b1367`。
+- CI artifact `16958135224` 的 ZIP 摘要已校验为 `0a638a5ff92defca50329e618ad2487900600a5b3d017818ccf84032a3413f2a`，内部 unsigned APK 的 SHA256 清单校验通过；中间包不可安装，不作为交付。
+- 包名 `com.lifemanager.app`，versionName `0.0.7`，versionCode `7`，非 debuggable；与实际 V0.0.6 发行 APK 对比，包名和证书一致，versionCode 6 → 7。
+- 固定证书 SHA256：`c20e701df307ccd665864cf88336cc41a0cccf9398ec752dce0679d4e048a6b1`。apksigner v1/v2/v3 签名验证及 16 KB zipalign 检查通过。
+- 新增测试覆盖整数金额、转账守恒、编辑/删除重算、归档阻止新交易、SQLite v2 → v3 保留旧记录/设置、快照不累加、备份 v1/v2、跨表写入失败整包回滚、保存失败保留输入、转账/快照界面交互、首页金额隐私和窄屏深色布局。
+- 财务操作指南见 [FINANCE.md](FINANCE.md)。只支持人民币；预算、多币种、图表、附件、数据库/备份加密、银行同步未实现。
+- 尚未真机验收：手机覆盖安装、真实旧库升级、系统验证及文件选择器。自动化和 APK 身份校验不能替代设备实测。V0.0.1–V0.0.3 的旧记录仍留在旧 APP，不会自动迁入，不要求卸载。

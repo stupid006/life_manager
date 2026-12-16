@@ -2,7 +2,7 @@
 
 个人生活管理系统：功能丰富，但使用轻松。Android 优先、Material 3、本地数据优先、模块化；首页不显示资产或消费金额，不设技能树、人生评分或强制打卡，AI 不作为核心功能依赖。
 
-## V0.0.7 — 独立财务账本（开发中）
+## V0.0.7 — 独立财务账本
 
 - 人民币账户：名称、期初日期与余额、编辑、归档/恢复；归档保留历史。
 - 收入、支出、同币种转账，金额以整数分保存；转账只改变两账户余额，不计入收支。
@@ -10,7 +10,7 @@
 - 余额快照独立保存，显示实测余额及与当日账面差额，不重复累加；可以只定期记快照。
 - SQLite v2 → v3 增量创建独立财务表，旧记录和设置保留。备份 v2 包含账本，仍可导入 v1 旧备份。
 - 首页、普通日历和普通回顾不读取财务表；快记财务入口跳转独立账本。
-- 完整 CI、固定签名 APK 待验证；上一个已交付版本为 V0.0.6。
+- 完整 CI 与固定签名 APK 验证通过，PR #8 已合并 main；使用说明见 [财务账本](docs/FINANCE.md)。
 
 ### 已有提醒与重复计划
 
@@ -37,13 +37,13 @@ V0.0.4 显示为“Life Manager 新版”，与旧版并存，安装不会删除
 
 从 V0.0.4 新包开始，后续使用相同包名、相同持久化签名及递增 versionCode 覆盖升级。安卓真机升级验证仍需实际设备。
 
-V0.0.6 沿用 V0.0.4 / V0.0.5 的 `com.lifemanager.app` 包名和同一签名，versionCode 增至 6。正常应覆盖“Life Manager 新版”，不要卸载；真实手机升级尚需验收。
+V0.0.7 沿用 V0.0.4–V0.0.6 的 `com.lifemanager.app` 包名和同一签名，versionCode 增至 7。正常应覆盖“Life Manager 新版”，不要卸载；真实手机升级尚需验收。
 
 ## 获取 APK
 
-下载实际签名并校验的 `LifeManager-v0.0.6.apk`，交付记录见 [开发进度](docs/DEVELOPMENT_PROGRESS.md)。GitHub Actions 中 `*-unsigned` 是未签名中间产物，不能安装，也不作为最终交付。签名和后续发布规则见 [签名发布](docs/RELEASE_SIGNING.md)。
+下载实际签名并校验的 `LifeManager-v0.0.7.apk`，交付记录见 [开发进度](docs/DEVELOPMENT_PROGRESS.md)。GitHub Actions 中 `*-unsigned` 是未签名中间产物，不能安装，也不作为最终交付。签名和后续发布规则见 [签名发布](docs/RELEASE_SIGNING.md)。
 
-V0.0.6 已于 2026-12-15 完成签名交付并合并 main：45 项 Flutter 测试、5 项 Python 测试、2 项 Android 原生时间测试及静态分析通过；已核验与实际 V0.0.5 APK 包名、证书一致，versionCode 5 → 6。
+V0.0.7 已于 2026-12-16 完成签名交付并合并 main：58 项 Flutter 测试、5 项 Python 测试、2 项 Android 原生时间测试及静态分析通过；已核验与实际 V0.0.6 APK 包名、证书一致，versionCode 6 → 7。
 
 ## 验证与开发
 
