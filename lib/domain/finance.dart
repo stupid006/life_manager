@@ -72,20 +72,39 @@ class BalanceSnapshot {
     createdAt: m['created_at'] as String, updatedAt: m['updated_at'] as String);
 }
 
+class MonthlyBudget {
+  const MonthlyBudget({required this.month, required this.amountMinor});
+  final String month;
+  final int amountMinor;
+  Map<String, Object?> toMap() => {'month': month, 'amount_minor': amountMinor};
+  factory MonthlyBudget.fromMap(Map<String, Object?> m) => MonthlyBudget(
+    month: m['month'] as String, amountMinor: m['amount_minor'] as int);
+  void validate() {
+    if (!RegExp(r'^(19\d{2}|20\d{2}|2100)-(0[1-9]|1[0-2])$').hasMatch(month) ||
+        amountMinor <= 0 || amountMinor > maxMoneyMinor) {
+      throw const FormatException('预算月份或金额无效，金额须大于零且不超出范围');
+    }
+  }
+}
+
 class FinanceData {
-  const FinanceData({this.accounts = const [], this.entries = const [], this.snapshots = const []});
+  const FinanceData({this.accounts = const [], this.entries = const [], this.snapshots = const [], this.budgets = const []});
   final List<MoneyAccount> accounts;
   final List<MoneyEntry> entries;
   final List<BalanceSnapshot> snapshots;
-  int get count => accounts.length + entries.length + snapshots.length;
+  final List<MonthlyBudget> budgets;
+  int get count => accounts.length + entries.length + snapshots.length + budgets.length;
+  MonthlyBudget? budget(String month) => budgets.where((b) => b.month == month).firstOrNull;
   MoneyAccount account(String id) => accounts.firstWhere((a) => a.id == id);
   Map<String, Object?> toMap() => {'accounts': accounts.map((a) => a.toMap()).toList(),
-    'entries': entries.map((e) => e.toMap()).toList(), 'snapshots': snapshots.map((s) => s.toMap()).toList()};
+    'entries': entries.map((e) => e.toMap()).toList(), 'snapshots': snapshots.map((s) => s.toMap()).toList(),
+    'budgets': budgets.map((b) => b.toMap()).toList()};
   factory FinanceData.fromMap(Map<String, Object?> m) {
     final data = FinanceData(
       accounts: (m['accounts'] as List).map((x) => MoneyAccount.fromMap(Map<String, Object?>.from(x as Map))).toList(),
       entries: (m['entries'] as List).map((x) => MoneyEntry.fromMap(Map<String, Object?>.from(x as Map))).toList(),
-      snapshots: (m['snapshots'] as List).map((x) => BalanceSnapshot.fromMap(Map<String, Object?>.from(x as Map))).toList());
+      snapshots: (m['snapshots'] as List).map((x) => BalanceSnapshot.fromMap(Map<String, Object?>.from(x as Map))).toList(),
+      budgets: ((m['budgets'] ?? const []) as List).map((x) => MonthlyBudget.fromMap(Map<String, Object?>.from(x as Map))).toList());
     data.validate();
     return data;
   }
@@ -125,6 +144,11 @@ class FinanceData {
     bool stamp(String value) => DateTime.tryParse(value) != null;
     ids(accounts.map((a) => a.id)); ids(entries.map((e) => e.id)); ids(snapshots.map((s) => s.id));
     require(count <= 20000, '账本条目超过 20000 条');
+    final months = <String>{};
+    for (final b in budgets) {
+      b.validate();
+      require(months.add(b.month), '同一月份只能设置一个总预算');
+    }
     final names = <String>{};
     for (final a in accounts) {
       require(a.name.trim().isNotEmpty && a.name.length <= 40 && names.add(a.name.trim().toLowerCase()), '账户名称为空、过长或重复');

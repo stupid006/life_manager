@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../data/finance_store.dart';
 import '../../domain/finance.dart';
 import 'finance_editor.dart';
+import 'budget_editor.dart';
+import 'finance_analysis_view.dart';
 
 class FinancePage extends StatefulWidget {
   const FinancePage({super.key, required this.store});
@@ -18,6 +20,9 @@ class _FinancePageState extends State<FinancePage> {
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
   String? _accountFilter;
   String _query = '';
+  final _scroll = ScrollController();
+  @override
+  void dispose() { _scroll.dispose(); super.dispose(); }
   @override
   void initState() { super.initState(); _load(); }
   Future<void> _load() async {
@@ -56,6 +61,35 @@ class _FinancePageState extends State<FinancePage> {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('删除失败，请重试。')));
     } finally { if (mounted) setState(() => _busy = false); }
   }
+
+  Future<void> _editBudget() async {
+    if (_busy) return;
+    final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => BudgetEditor(
+      store: widget.store, month: _monthKey, budget: _data.budget(_monthKey))));
+    if (saved == true && mounted) await _load();
+  }
+
+  Future<void> _removeBudget() async {
+    if (_busy) return;
+    final month = _monthKey;
+    final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+      title: Text('移除 $month 的预算？'), content: const Text('只移除预算，收支流水和其他月份预算保留。'),
+      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('取消')),
+        FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('确认移除'))]));
+    if (confirmed != true || !mounted) return;
+    setState(() => _busy = true);
+    try { await widget.store.deleteBudget(month); await _load(); }
+    catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('预算移除失败，请重试。')));
+    } finally { if (mounted) setState(() => _busy = false); }
+  }
+
+  List<Widget> _analysis() => [_monthPicker(), FinanceAnalysisView(data: _data, month: _month,
+    onEditBudget: _editBudget, onRemoveBudget: _removeBudget,
+    onSelectMonth: (month) {
+      setState(() => _month = month);
+      _scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+    })];
 
   String get _monthKey => '${_month.year.toString().padLeft(4, '0')}-${_month.month.toString().padLeft(2, '0')}';
   Widget _amount(String label, int value) => Column(crossAxisAlignment: CrossAxisAlignment.start,
@@ -171,14 +205,14 @@ class _FinancePageState extends State<FinancePage> {
     appBar: AppBar(title: const Text('财务账本')),
     body: SafeArea(child: _loading ? const Center(child: CircularProgressIndicator()) : _failed
       ? Center(child: TextButton(onPressed: _load, child: const Text('账本读取失败，点击重试')))
-      : AbsorbPointer(absorbing: _busy, child: ListView(padding: const EdgeInsets.all(20), children: [
-        Wrap(spacing: 8, children: [for (final (index, label) in ['账户总览', '收支流水', '余额快照'].indexed)
+      : AbsorbPointer(absorbing: _busy, child: ListView(controller: _scroll, padding: const EdgeInsets.all(20), children: [
+        Wrap(spacing: 8, children: [for (final (index, label) in ['账户总览', '收支流水', '余额快照', '分析与预算'].indexed)
           ChoiceChip(label: Text(label), selected: _section == index,
             onSelected: (_) {
               if (_section != index) setState(() { _section = index; _query = ''; _accountFilter = null; });
             })]),
         const SizedBox(height: 16),
-        ...switch (_section) { 0 => _overview(), 1 => _entries(), _ => _snapshots() },
+        ...switch (_section) { 0 => _overview(), 1 => _entries(), 2 => _snapshots(), _ => _analysis() },
         if (_busy) const LinearProgressIndicator(),
       ]))),
   );

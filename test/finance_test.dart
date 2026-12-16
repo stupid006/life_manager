@@ -47,19 +47,25 @@ class MemoryFinanceStore extends MemoryStore implements FinanceStore {
   Future<FinanceData> readFinance() async => data;
   @override
   Future<void> saveAccount(MoneyAccount a) async => put(FinanceData(
-    accounts: [...data.accounts.where((r) => r.id != a.id), a], entries: data.entries, snapshots: data.snapshots));
+    accounts: [...data.accounts.where((r) => r.id != a.id), a], entries: data.entries, snapshots: data.snapshots, budgets: data.budgets));
   @override
   Future<void> saveMoneyEntry(MoneyEntry e) async => put(FinanceData(
-    accounts: data.accounts, entries: [...data.entries.where((r) => r.id != e.id), e], snapshots: data.snapshots));
+    accounts: data.accounts, entries: [...data.entries.where((r) => r.id != e.id), e], snapshots: data.snapshots, budgets: data.budgets));
   @override
   Future<void> saveSnapshot(BalanceSnapshot s) async => put(FinanceData(
-    accounts: data.accounts, entries: data.entries, snapshots: [...data.snapshots.where((r) => r.id != s.id), s]));
+    accounts: data.accounts, entries: data.entries, snapshots: [...data.snapshots.where((r) => r.id != s.id), s], budgets: data.budgets));
   @override
   Future<void> deleteMoneyEntry(String id) async => put(FinanceData(accounts: data.accounts,
-    entries: data.entries.where((e) => e.id != id).toList(), snapshots: data.snapshots));
+    entries: data.entries.where((e) => e.id != id).toList(), snapshots: data.snapshots, budgets: data.budgets));
   @override
   Future<void> deleteSnapshot(String id) async => put(FinanceData(accounts: data.accounts,
-    entries: data.entries, snapshots: data.snapshots.where((s) => s.id != id).toList()));
+    entries: data.entries, snapshots: data.snapshots.where((s) => s.id != id).toList(), budgets: data.budgets));
+  @override
+  Future<void> saveBudget(MonthlyBudget b) async => put(FinanceData(accounts: data.accounts,
+    entries: data.entries, snapshots: data.snapshots, budgets: [...data.budgets.where((r) => r.month != b.month), b]));
+  @override
+  Future<void> deleteBudget(String month) async => put(FinanceData(accounts: data.accounts,
+    entries: data.entries, snapshots: data.snapshots, budgets: data.budgets.where((b) => b.month != month).toList()));
   @override
   Future<int> importAll(List<LifeRecord> records, FinanceData finance) => throw UnimplementedError();
 }
@@ -153,7 +159,7 @@ void main() {
     await expectLater(db.store.saveAccount(account('A', date: '2020-02-01')), throwsFormatException);
     expect((await db.store.readFinance()).account('A').openingDate, '2020-01-01');
   });
-  test('backup v2 round trips finances, v1 remains readable, corrupt bundle writes nothing', () async {
+  test('backup v3 round trips finances, v1 remains readable, corrupt bundle writes nothing', () async {
     final db = await database();
     final record = LifeRecord.create(id: 'record', kind: RecordKind.diary, date: DateTime(2020),
       title: 'diary', note: '', private: false);
@@ -300,7 +306,7 @@ void main() {
     expect(store.data.balance('A'), 10000);
   });
 
-  testWidgets('authenticated export includes finance and ordinary records in one v2 backup', (tester) async {
+  testWidgets('authenticated export includes finance and ordinary records in one v3 backup', (tester) async {
     final store = MemoryFinanceStore();
     await store.saveAccount(account('A'));
     await store.saveMoneyEntry(entry('expense'));
