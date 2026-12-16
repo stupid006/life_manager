@@ -37,10 +37,12 @@ class _BudgetEditorState extends State<BudgetEditor> {
       await widget.store.saveBudget(MonthlyBudget(month: widget.month, amountMinor: parseMoney(_amount.text)!));
       if (mounted) { Navigator.pop(context, true); }
     } catch (e) {
-      if (mounted) setState(() {
-        _busy = false;
-        _error = e is FormatException ? e.message : '保存失败，输入已保留，请重试。';
-      });
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = e is FormatException ? e.message : '保存失败，输入已保留，请重试。';
+        });
+      }
     }
   }
   @override
