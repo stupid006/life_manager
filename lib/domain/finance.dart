@@ -33,7 +33,7 @@ class MoneyAccount {
   Map<String, Object?> toMap() => {'id': id, 'name': name, 'currency': currency,
     'opening_date': openingDate, 'opening_minor': openingMinor, 'archived': archived ? 1 : 0};
   factory MoneyAccount.fromMap(Map<String, Object?> m) {
-    if (m['archived'] != 0 && m['archived'] != 1) throw const FormatException('账户归档标记无效');
+    if (m['archived'] is! int || (m['archived'] != 0 && m['archived'] != 1)) throw const FormatException('账户归档标记无效');
     return MoneyAccount(id: m['id'] as String, name: m['name'] as String,
       currency: m['currency'] as String, openingDate: m['opening_date'] as String,
       openingMinor: m['opening_minor'] as int, archived: m['archived'] == 1);

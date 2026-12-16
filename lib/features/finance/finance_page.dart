@@ -111,7 +111,7 @@ class _FinancePageState extends State<FinancePage> {
 
   List<Widget> _filters() => [
     DropdownButtonFormField<String>(key: ValueKey('finance-filter-$_section'), value: _accountFilter, isExpanded: true,
-      decoration: const InputDecoration(labelText: '账户筛选'),
+      decoration: const InputDecoration(labelText: '账户筛选'), hint: const Text('全部账户'),
       items: [const DropdownMenuItem<String>(value: null, child: Text('全部账户')),
         for (final a in _data.accounts) DropdownMenuItem(value: a.id, child: Text(a.name, overflow: TextOverflow.ellipsis))],
       onChanged: (value) => setState(() => _accountFilter = value)),

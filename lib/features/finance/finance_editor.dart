@@ -176,6 +176,9 @@ class _FinanceEditorState extends State<FinanceEditor> {
             SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('归档账户'),
               subtitle: const Text('保留历史流水，归档期间不能新增或修改该账户的流水与快照。'),
               value: _archived, onChanged: _saving ? null : (value) => _change(() => _archived = value)),
-        ])))));
+          ],
+        )),
+      )),
+    ));
   }
 }
