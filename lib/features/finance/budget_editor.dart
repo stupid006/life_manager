@@ -35,7 +35,7 @@ class _BudgetEditorState extends State<BudgetEditor> {
     setState(() { _busy = true; _error = null; });
     try {
       await widget.store.saveBudget(MonthlyBudget(month: widget.month, amountMinor: parseMoney(_amount.text)!));
-      if (mounted) Navigator.pop(context, true);
+      if (mounted) { Navigator.pop(context, true); }
     } catch (e) {
       if (mounted) setState(() {
         _busy = false;
