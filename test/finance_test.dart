@@ -11,9 +11,11 @@ import 'package:life_manager/domain/finance.dart';
 import 'package:life_manager/domain/life_record.dart';
 import 'package:life_manager/features/finance/finance_editor.dart';
 import 'package:life_manager/features/finance/finance_page.dart';
+import 'package:life_manager/features/backup/backup_page.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'app_test.dart' show TestReminders, MemoryStore;
+import 'app_test.dart' show TestReminders, MemoryStore, FakeDeviceAuth;
+import 'backup_test.dart' show FakeFiles;
 
 MoneyAccount account(String id, {int balance = 10000, bool archived = false, String date = '2020-01-01'}) =>
   MoneyAccount(id: id, name: id, openingDate: date, openingMinor: balance, archived: archived);
@@ -253,6 +255,63 @@ void main() {
     await tester.tap(find.text('保存账本')); await tester.pumpAndSettle();
     expect(store.data.accounts.single.openingMinor, 1234);
     expect(find.text('open'), findsOneWidget);
+  });
+
+
+  testWidgets('transfer selection, deletion confirmation and snapshot editing work end to end', (tester) async {
+    final store = MemoryFinanceStore();
+    await store.saveAccount(account('A'));
+    await store.saveAccount(account('B'));
+    await tester.pumpWidget(MaterialApp(home: FinancePage(store: store)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, '收支流水')); await tester.pumpAndSettle();
+    await tester.tap(find.text('新增流水')); await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, '转账')); await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('finance-destination'))); await tester.pumpAndSettle();
+    await tester.tap(find.text('B').last); await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('finance-amount')));
+    await tester.enterText(find.byKey(const ValueKey('finance-amount')), '50.00');
+    await tester.tap(find.text('保存账本')); await tester.pumpAndSettle();
+    expect(store.data.entries.single.direction, MoneyDirection.transfer);
+    expect(store.data.balance('A'), 5000); expect(store.data.balance('B'), 15000);
+    await tester.scrollUntilVisible(find.text('删除流水'), 150); await tester.pumpAndSettle();
+    await tester.tap(find.text('删除流水')); await tester.pumpAndSettle();
+    await tester.tap(find.text('取消')); await tester.pumpAndSettle();
+    expect(store.data.entries, hasLength(1));
+    await tester.tap(find.text('删除流水')); await tester.pumpAndSettle();
+    await tester.tap(find.text('确认删除')); await tester.pumpAndSettle();
+    expect(store.data.entries, isEmpty); expect(store.data.balance('A'), 10000);
+    await tester.scrollUntilVisible(find.widgetWithText(ChoiceChip, '余额快照'), -150);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, '余额快照')); await tester.pumpAndSettle();
+    await tester.tap(find.text('新增余额快照')); await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('finance-amount')), '72.99');
+    await tester.tap(find.text('保存账本')); await tester.pumpAndSettle();
+    expect(store.data.snapshots.single.balanceMinor, 7299);
+    expect(store.data.balance('A'), 10000);
+    await tester.scrollUntilVisible(find.text('编辑快照'), 150); await tester.pumpAndSettle();
+    await tester.tap(find.text('编辑快照')); await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('finance-amount')), '80.01');
+    await tester.tap(find.text('保存账本')); await tester.pumpAndSettle();
+    expect(store.data.snapshots.single.balanceMinor, 8001);
+    expect(store.data.balance('A'), 10000);
+  });
+
+  testWidgets('authenticated export includes finance and ordinary records in one v2 backup', (tester) async {
+    final store = MemoryFinanceStore();
+    await store.saveAccount(account('A'));
+    await store.saveMoneyEntry(entry('expense'));
+    final files = FakeFiles();
+    await tester.pumpWidget(MaterialApp(home: BackupPage(store: store,
+      auth: FakeDeviceAuth()..allowed = true, files: files, onImported: () async {})));
+    await tester.tap(find.text('导出备份'));
+    await tester.pump(); await tester.pump(const Duration(milliseconds: 400));
+    expect(find.textContaining('财务账本，文件未加密'), findsOneWidget);
+    await tester.tap(find.text('继续')); await tester.pumpAndSettle();
+    final bundle = RecordBackup.decodeBundle(files.saved!);
+    expect(bundle.finance.entries.single.amountMinor, 100);
+    expect(bundle.finance.accounts.single.id, 'A');
+    expect(find.text('备份文件已保存。'), findsOneWidget);
   });
 
 }
