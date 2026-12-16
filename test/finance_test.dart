@@ -274,14 +274,16 @@ void main() {
     await tester.tap(find.text('保存账本')); await tester.pumpAndSettle();
     expect(store.data.entries.single.direction, MoneyDirection.transfer);
     expect(store.data.balance('A'), 5000); expect(store.data.balance('B'), 15000);
-    await tester.scrollUntilVisible(find.text('删除流水'), 150); await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('删除流水'), 150,
+      scrollable: find.descendant(of: find.byType(FinancePage), matching: find.byType(Scrollable)).first); await tester.pumpAndSettle();
     await tester.tap(find.text('删除流水')); await tester.pumpAndSettle();
     await tester.tap(find.text('取消')); await tester.pumpAndSettle();
     expect(store.data.entries, hasLength(1));
     await tester.tap(find.text('删除流水')); await tester.pumpAndSettle();
     await tester.tap(find.text('确认删除')); await tester.pumpAndSettle();
     expect(store.data.entries, isEmpty); expect(store.data.balance('A'), 10000);
-    await tester.scrollUntilVisible(find.widgetWithText(ChoiceChip, '余额快照'), -150);
+    await tester.scrollUntilVisible(find.widgetWithText(ChoiceChip, '余额快照'), -150,
+      scrollable: find.descendant(of: find.byType(FinancePage), matching: find.byType(Scrollable)).first);
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ChoiceChip, '余额快照')); await tester.pumpAndSettle();
     await tester.tap(find.text('新增余额快照')); await tester.pumpAndSettle();
@@ -289,7 +291,8 @@ void main() {
     await tester.tap(find.text('保存账本')); await tester.pumpAndSettle();
     expect(store.data.snapshots.single.balanceMinor, 7299);
     expect(store.data.balance('A'), 10000);
-    await tester.scrollUntilVisible(find.text('编辑快照'), 150); await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('编辑快照'), 150,
+      scrollable: find.descendant(of: find.byType(FinancePage), matching: find.byType(Scrollable)).first); await tester.pumpAndSettle();
     await tester.tap(find.text('编辑快照')); await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('finance-amount')), '80.01');
     await tester.tap(find.text('保存账本')); await tester.pumpAndSettle();
