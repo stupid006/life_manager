@@ -36,3 +36,17 @@ JSON 根对象 `format: life_manager_backup`、`version: 1`、`created_at`、`re
 仍使用 schema v2 的 details：`repeat` 为 none/daily/weekly/monthly（缺省 none）；`reminder_minute` 为 0–1439，当天本地分钟，缺失代表不提醒；`repeat_day` 保存月度原始日号；`next_id` 标记本次已创建的下一条计划，重试及恢复后完成不重复生成。
 
 完成重复计划：事务更新本次 completed_at 和 next_id，同时插入下一次；插入失败整体回滚。下一次保留提醒、重复、隐私与备注，清除 completed_at / next_id。日期变化或重复规则变化后重新取日号，月末压缩不丢原始日号。备份仍为 format version 1，严格验证新字段，旧版无字段仍不提醒、不重复。通知缓存仅存 ID、日期、分钟及已投递标志，不含标题或备注。
+
+
+## V0.0.7 实际财务模型
+
+SQLite schema v3 通过增量迁移新增 accounts / money_entries / balance_snapshots，不删除、不重建 records 或 settings。
+
+- accounts：id、name、currency（固定 CNY）、opening_date、opening_minor、archived。名称不可重复；期初日期为该日流水前余额基准。归档保留历史，恢复后可继续录入。
+- money_entries：id、direction（income / expense / transfer）、account_id、destination_id、local_date、amount_minor、category、note、created_at、updated_at。金额为正整数分（最多 999999999999 分），输入不接受科学计数法、逗号或超过两位小数。转账来源目标必须不同，引用受外键约束；一条转账原子保存，双方余额由同一行推导。
+- balance_snapshots：id、account_id、local_date、balance_minor、note、created_at、updated_at；每账户每天唯一。实测余额可为零或负数，仅做观察；不改变期初或流水。
+- 账面余额 = 期初 + 收入 - 支出 - 转出 + 转入。快照差额 = 实测余额 - 截止快照日期的账面余额。转账不进入收支统计；归档账户仍计入月份历史收支，账户总览合计仅含未归档账户。
+- 所有财务日期不得早于对应账户期初或晚于今天。调整期初日期会验证已存流水/快照；不允许把已有条目留在基准日前。无自动资金流水导入或真实银行接口。
+- 财务数据不写入普通 records，因此首页/日历/普通回顾不会显示金额。
+
+备份 version 2 在原 records 外新增 finance（accounts、entries、snapshots）。旧 version 1 可导入；旧版 APP 会拒绝 v2，不会悄悄丢弃财务内容。恢复在单一事务合并四类数据，已有 ID 保留本机版本；先验证合并后的账户引用、日期及同日快照唯一性，冲突拒绝整包。最大 10 MB / 合计 20000 条；仍未加密，不包含附件与设置。

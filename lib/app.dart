@@ -3,6 +3,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/app_theme.dart';
 import 'data/record_store.dart';
+import 'data/finance_store.dart';
+import 'features/finance/finance_page.dart';
 import 'domain/life_record.dart';
 import 'domain/task_schedule.dart';
 import 'features/reminders/reminder_service.dart';
@@ -240,6 +242,16 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
     }
   }
 
+  void _openFinance(BuildContext context) {
+    final store = widget.store;
+    if (store is! FinanceStore) {
+      _messenger.currentState?.showSnackBar(const SnackBar(content: Text('当前存储不支持账本。')));
+      return;
+    }
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => FinancePage(store: store as FinanceStore)));
+  }
+
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Life Manager',
@@ -254,7 +266,8 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
     themeMode: _theme,
     home: Builder(builder: (context) {
       void openRecord({RecordKind? kind, DateTime? date}) {
-        showRecordEditor(context, initialKind: kind, initialDate: date, onSave: _save);
+        showRecordEditor(context, initialKind: kind, initialDate: date, onSave: _save,
+          onFinance: () => _openFinance(context));
       }
 
       Future<void> openDetail(LifeRecord record) async {
@@ -270,7 +283,7 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
             allowPrivate: _privateUnlocked);
         if (!context.mounted || action == null || !authorized()) return;
         if (action == RecordAction.edit) {
-          await showRecordEditor(context, existing: record, onSave: (edited) async {
+          await showRecordEditor(context, existing: record, onFinance: () => _openFinance(context), onSave: (edited) async {
             if (!authorized()) throw StateError('Private session locked');
             await _save(edited);
           });
@@ -303,14 +316,7 @@ class _LifeManagerAppState extends State<LifeManagerApp> with WidgetsBindingObse
         }
       }
 
-      void openFinance() {
-        showDialog<void>(context: context, builder: (context) => AlertDialog(
-          title: const Text('财务管理'),
-          content: const Text('账户、流水与分析将在后续版本开放。本版本不录入真实金额。'),
-          actions: [TextButton(onPressed: () => Navigator.pop(context),
-              child: const Text('关闭'))],
-        ));
-      }
+      void openFinance() => _openFinance(context);
 
       if (_privateUnlocked) {
         return PopScope(

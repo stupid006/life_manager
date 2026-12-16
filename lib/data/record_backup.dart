@@ -1,16 +1,19 @@
 import 'dart:convert';
 
 import '../domain/life_record.dart';
+import '../domain/finance.dart';
 import '../domain/task_schedule.dart';
 
 class RecordBackup {
   static const maxBytes = 10 * 1024 * 1024;
   static const maxRecords = 20000;
 
-  static String encode(List<LifeRecord> records) {
-    if (records.length > maxRecords) throw const FormatException('记录过多');
+  static String encode(List<LifeRecord> records, {FinanceData? finance}) {
+    finance?.validate();
+    if (records.length + (finance?.count ?? 0) > maxRecords) throw const FormatException('记录过多');
     final text = jsonEncode({
-      'format': 'life_manager_backup', 'version': 1,
+      'format': 'life_manager_backup', 'version': finance == null ? 1 : 2,
+      if (finance != null) 'finance': finance.toMap(),
       'created_at': DateTime.now().toUtc().toIso8601String(),
       'records': records.map((record) => record.toMap()).toList(),
     });
@@ -79,4 +82,20 @@ class RecordBackup {
       throw const FormatException('备份格式错误，未导入任何数据');
     }
   }
+
+  static ({List<LifeRecord> records, FinanceData finance}) decodeBundle(String text) {
+    if (utf8.encode(text).length > maxBytes) throw const FormatException('文件超过 10 MB');
+    try {
+      final data = jsonDecode(text);
+      if (data is! Map || data['format'] != 'life_manager_backup') throw const FormatException('备份格式无效');
+      if (data['version'] == 1) return (records: decode(text), finance: const FinanceData());
+      if (data['version'] != 2 || data['finance'] is! Map) throw const FormatException('备份版本或账本格式无效');
+      final finance = FinanceData.fromMap(Map<String, Object?>.from(data['finance'] as Map));
+      final records = decode(jsonEncode({...data, 'version': 1}));
+      if (finance.count + records.length > maxRecords) throw const FormatException('备份超过 20000 条');
+      return (records: records, finance: finance);
+    } on FormatException { rethrow; }
+    catch (_) { throw const FormatException('账本备份格式错误，未导入任何数据'); }
+  }
+
 }

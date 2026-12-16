@@ -170,3 +170,12 @@ flutter analyze、flutter test、flutter build apk --debug 全部成功后才可
 - 旧 V0.0.1–V0.0.3 仍需保留，旧数据不会自动迁入新包；用户暂不方便连接电脑，不要求卸载。
 
 实现依据：[Android 定时任务](https://developer.android.com/develop/background-work/services/alarms)、[通知权限](https://developer.android.com/develop/ui/compose/notifications/notification-permission)、[通知频道](https://developer.android.com/develop/ui/compose/notifications/channels)。
+
+
+## V0.0.7 — 独立财务账本（开发中）
+
+- 用户确认启动上一轮建议的账户、收支/转账及余额快照。本轮人民币单币种，整数分计算；不强制逐笔记账，首页不出现资产金额。
+- 财务独立表和页面，支持账户期初、归档/恢复，流水编辑/删除与月度收入支出，转账双边余额同步推导，快照及差额独立观察、不累计。
+- SQLite 增量迁移 schema v2 → v3；备份 v2 包含完整账本并保留 v1 导入。合并校验完整引用、日期、同日快照冲突，单事务写入所有类别，已有 ID 不覆盖。
+- 测试将覆盖精确金额、转账守恒、编辑删除重算、归档、迁移保留、快照不累计、跨域备份回滚、首页隐私与窄屏交互。
+- 分支 feature/v0.0.7-finance，版本 0.0.7+7；CI / 固定签名 APK 待验证。预算、多币种、附件、数据库加密和银行同步不在本轮范围。仍需保留旧包，真实手机覆盖安装与数据迁移待验收。
