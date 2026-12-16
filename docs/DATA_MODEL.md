@@ -50,3 +50,9 @@ SQLite schema v3 通过增量迁移新增 accounts / money_entries / balance_sna
 - 财务数据不写入普通 records，因此首页/日历/普通回顾不会显示金额。
 
 备份 version 2 在原 records 外新增 finance（accounts、entries、snapshots）。旧 version 1 可导入；旧版 APP 会拒绝 v2，不会悄悄丢弃财务内容。恢复在单一事务合并四类数据，已有 ID 保留本机版本；先验证合并后的账户引用、日期及同日快照唯一性，冲突拒绝整包。最大 10 MB / 合计 20000 条；仍未加密，不包含附件与设置。
+
+## V0.0.8 预算与统计
+
+SQLite schema v4 增量创建 monthly_budgets（month TEXT PRIMARY KEY，amount_minor INTEGER），每月一个人民币总支出预算。月份格式 YYYY-MM、1900–2100，金额为正整数分且不超出现有金额上限。既有表不改动。统计从流水按自然月重新汇总，归档历史仍计入，转账/期初/快照排除；不持久化容易过时的统计结果。
+
+备份 version 3 的 finance 新增必填 budgets 数组；v1/v2 仍可导入，旧版会拒绝 v3。预算条目计入总数上限，按 month 去重保留本机值，与记录及其他财务数据同事务恢复。

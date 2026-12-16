@@ -12,7 +12,7 @@ class RecordBackup {
     finance?.validate();
     if (records.length + (finance?.count ?? 0) > maxRecords) throw const FormatException('记录过多');
     final text = jsonEncode({
-      'format': 'life_manager_backup', 'version': finance == null ? 1 : 2,
+      'format': 'life_manager_backup', 'version': finance == null ? 1 : 3,
       if (finance != null) 'finance': finance.toMap(),
       'created_at': DateTime.now().toUtc().toIso8601String(),
       'records': records.map((record) => record.toMap()).toList(),
@@ -89,8 +89,11 @@ class RecordBackup {
       final data = jsonDecode(text);
       if (data is! Map || data['format'] != 'life_manager_backup') throw const FormatException('备份格式无效');
       if (data['version'] == 1) return (records: decode(text), finance: const FinanceData());
-      if (data['version'] != 2 || data['finance'] is! Map) throw const FormatException('备份版本或账本格式无效');
-      final finance = FinanceData.fromMap(Map<String, Object?>.from(data['finance'] as Map));
+      if (![2, 3].contains(data['version']) || data['finance'] is! Map) throw const FormatException('备份版本或账本格式无效');
+      final financeMap = Map<String, Object?>.from(data['finance'] as Map);
+      if (data['version'] == 3 && financeMap['budgets'] is! List) throw const FormatException('备份缺少预算列表');
+      if (data['version'] == 2 && financeMap.containsKey('budgets')) throw const FormatException('预算需要 v3 备份格式');
+      final finance = FinanceData.fromMap(financeMap);
       final records = decode(jsonEncode({...data, 'version': 1}));
       if (finance.count + records.length > maxRecords) throw const FormatException('备份超过 20000 条');
       return (records: records, finance: finance);

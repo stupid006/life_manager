@@ -8,5 +8,7 @@ abstract interface class FinanceStore {
   Future<void> deleteMoneyEntry(String id);
   Future<void> saveSnapshot(BalanceSnapshot snapshot);
   Future<void> deleteSnapshot(String id);
+  Future<void> saveBudget(MonthlyBudget budget);
+  Future<void> deleteBudget(String month);
   Future<int> importAll(List<LifeRecord> records, FinanceData finance);
 }

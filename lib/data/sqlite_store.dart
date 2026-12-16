@@ -21,12 +21,13 @@ class SqliteStore implements RecordStore, FinanceStore {
     final location = _databasePath ??
         path.join(await factory.getDatabasesPath(), 'life_manager.db');
     return factory.openDatabase(location, options: OpenDatabaseOptions(
-      version: 3,
+      version: 4,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
           await db.execute("ALTER TABLE records ADD COLUMN details TEXT NOT NULL DEFAULT '{}'");
         }
         if (oldVersion < 3) await _createFinance(db);
+        if (oldVersion < 4) await _createBudgets(db);
       },
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: (db, version) async {
@@ -52,6 +53,7 @@ class SqliteStore implements RecordStore, FinanceStore {
           'CREATE TABLE settings (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL)',
         );
         await _createFinance(db);
+        await _createBudgets(db);
       },
     ));
   }
@@ -142,10 +144,14 @@ class SqliteStore implements RecordStore, FinanceStore {
     await db.execute('CREATE TABLE balance_snapshots (id TEXT PRIMARY KEY NOT NULL, account_id TEXT NOT NULL REFERENCES accounts(id), local_date TEXT NOT NULL, balance_minor INTEGER NOT NULL, note TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, UNIQUE(account_id, local_date))');
   }
 
+  static Future<void> _createBudgets(DatabaseExecutor db) => db.execute(
+    'CREATE TABLE monthly_budgets (month TEXT PRIMARY KEY NOT NULL, amount_minor INTEGER NOT NULL CHECK(amount_minor > 0 AND amount_minor <= 999999999999))');
+
   Future<FinanceData> _readFinance(DatabaseExecutor db) async => FinanceData(
     accounts: (await db.query('accounts', orderBy: 'archived, name')).map(MoneyAccount.fromMap).toList(),
     entries: (await db.query('money_entries', orderBy: 'local_date DESC, created_at DESC')).map(MoneyEntry.fromMap).toList(),
-    snapshots: (await db.query('balance_snapshots', orderBy: 'local_date DESC')).map(BalanceSnapshot.fromMap).toList());
+    snapshots: (await db.query('balance_snapshots', orderBy: 'local_date DESC')).map(BalanceSnapshot.fromMap).toList(),
+    budgets: (await db.query('monthly_budgets', orderBy: 'month DESC')).map(MonthlyBudget.fromMap).toList());
 
   @override
   Future<FinanceData> readFinance() async => _readFinance(await _db);
@@ -162,7 +168,7 @@ class SqliteStore implements RecordStore, FinanceStore {
     await db.transaction((txn) async {
       final current = await _readFinance(txn);
       FinanceData(accounts: [...current.accounts.where((a) => a.id != account.id), account],
-        entries: current.entries, snapshots: current.snapshots).validate();
+        entries: current.entries, snapshots: current.snapshots, budgets: current.budgets).validate();
       await _upsert(txn, 'accounts', account.toMap());
     });
   }
@@ -173,7 +179,7 @@ class SqliteStore implements RecordStore, FinanceStore {
     await db.transaction((txn) async {
       final current = await _readFinance(txn);
       final updated = FinanceData(accounts: current.accounts,
-        entries: [...current.entries.where((e) => e.id != entry.id), entry], snapshots: current.snapshots);
+        entries: [...current.entries.where((e) => e.id != entry.id), entry], snapshots: current.snapshots, budgets: current.budgets);
       updated.validate();
       if (updated.account(entry.accountId).archived ||
           (entry.destinationId != null && updated.account(entry.destinationId!).archived)) {
@@ -189,7 +195,7 @@ class SqliteStore implements RecordStore, FinanceStore {
     await db.transaction((txn) async {
       final current = await _readFinance(txn);
       final updated = FinanceData(accounts: current.accounts, entries: current.entries,
-        snapshots: [...current.snapshots.where((s) => s.id != snapshot.id), snapshot]);
+        snapshots: [...current.snapshots.where((s) => s.id != snapshot.id), snapshot], budgets: current.budgets);
       updated.validate();
       if (updated.account(snapshot.accountId).archived) throw const FormatException('请先恢复已归档账户');
       await _upsert(txn, 'balance_snapshots', snapshot.toMap());
@@ -206,6 +212,24 @@ class SqliteStore implements RecordStore, FinanceStore {
   Future<void> deleteSnapshot(String id) => _deleteFinance('balance_snapshots', id);
 
   @override
+  Future<void> saveBudget(MonthlyBudget budget) async {
+    budget.validate();
+    final db = await _db;
+    await db.transaction((txn) async {
+      final current = await _readFinance(txn);
+      FinanceData(accounts: current.accounts, entries: current.entries, snapshots: current.snapshots,
+        budgets: [...current.budgets.where((b) => b.month != budget.month), budget]).validate();
+      await txn.insert('monthly_budgets', budget.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+    });
+  }
+
+  @override
+  Future<void> deleteBudget(String month) async {
+    final count = await (await _db).delete('monthly_budgets', where: 'month = ?', whereArgs: [month]);
+    if (count != 1) throw StateError('Budget not found');
+  }
+
+  @override
   Future<int> importAll(List<LifeRecord> records, FinanceData finance) async {
     finance.validate();
     final db = await _db;
@@ -214,11 +238,13 @@ class SqliteStore implements RecordStore, FinanceStore {
       final accountIds = current.accounts.map((a) => a.id).toSet();
       final entryIds = current.entries.map((e) => e.id).toSet();
       final snapshotIds = current.snapshots.map((s) => s.id).toSet();
+      final budgetMonths = current.budgets.map((b) => b.month).toSet();
       final accounts = finance.accounts.where((a) => !accountIds.contains(a.id)).toList();
       final entries = finance.entries.where((e) => !entryIds.contains(e.id)).toList();
       final snapshots = finance.snapshots.where((s) => !snapshotIds.contains(s.id)).toList();
+      final budgets = finance.budgets.where((b) => !budgetMonths.contains(b.month)).toList();
       FinanceData(accounts: [...current.accounts, ...accounts], entries: [...current.entries, ...entries],
-        snapshots: [...current.snapshots, ...snapshots]).validate();
+        snapshots: [...current.snapshots, ...snapshots], budgets: [...current.budgets, ...budgets]).validate();
       var added = 0;
       for (final record in records) {
         if ((await txn.query('records', columns: ['id'], where: 'id = ?', whereArgs: [record.id])).isNotEmpty) continue;
@@ -227,6 +253,7 @@ class SqliteStore implements RecordStore, FinanceStore {
       for (final a in accounts) { await txn.insert('accounts', a.toMap()); added++; }
       for (final e in entries) { await txn.insert('money_entries', e.toMap()); added++; }
       for (final s in snapshots) { await txn.insert('balance_snapshots', s.toMap()); added++; }
+      for (final b in budgets) { await txn.insert('monthly_budgets', b.toMap()); added++; }
       return added;
     });
   }
