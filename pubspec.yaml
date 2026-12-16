@@ -1,7 +1,7 @@
 name: life_manager
 description: A local-first personal life manager for Android.
 publish_to: none
-version: 0.0.6+6
+version: 0.0.7+7
 
 environment:
   sdk: '>=3.8.0 <4.0.0'

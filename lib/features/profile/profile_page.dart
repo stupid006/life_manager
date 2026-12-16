@@ -40,7 +40,7 @@ class ProfilePage extends StatelessWidget {
       Card(child: ListTile(
         leading: const Icon(Icons.account_balance_wallet_outlined),
         title: const Text('财务管理'),
-        subtitle: const Text('独立模块 · 尚未开放'),
+        subtitle: const Text('账户 · 收支转账 · 余额快照'),
         trailing: const Icon(Icons.chevron_right),
         onTap: onFinance,
       )),
@@ -74,7 +74,7 @@ class ProfilePage extends StatelessWidget {
       const Card(child: ListTile(
         leading: Icon(Icons.info_outline),
         title: Text('Life Manager'),
-        subtitle: Text('V0.0.6 · 固定签名新版 · 旧记录请从备份导入'),
+        subtitle: Text('V0.0.7 · 固定签名新版 · 旧记录请从备份导入'),
       )),
     ],
   );

@@ -9,23 +9,25 @@ Future<void> showRecordEditor(
   RecordKind? initialKind,
   DateTime? initialDate,
   LifeRecord? existing,
+  VoidCallback? onFinance,
   required Future<void> Function(LifeRecord) onSave,
 }) => Navigator.of(context).push<void>(
   MaterialPageRoute<void>(
     fullscreenDialog: true,
     builder: (context) => RecordEditor(
       initialKind: initialKind, initialDate: initialDate,
-      existing: existing, onSave: onSave,
+      existing: existing, onSave: onSave, onFinance: onFinance,
     ),
   ),
 );
 
 class RecordEditor extends StatefulWidget {
   const RecordEditor({super.key, this.initialKind, this.initialDate,
-    this.existing, required this.onSave});
+    this.existing, required this.onSave, this.onFinance});
   final RecordKind? initialKind;
   final DateTime? initialDate;
   final LifeRecord? existing;
+  final VoidCallback? onFinance;
   final Future<void> Function(LifeRecord) onSave;
 
   @override
@@ -338,9 +340,11 @@ class _RecordEditorState extends State<RecordEditor> {
       const SizedBox(height: 24),
       const Icon(Icons.account_balance_wallet_outlined, size: 48),
       const SizedBox(height: 12),
-      Text('财务记录尚未开放', style: Theme.of(context).textTheme.titleLarge),
+      Text('财务使用独立账本', style: Theme.of(context).textTheme.titleLarge),
       const SizedBox(height: 8),
-      const Text('账户、金额与分类将在独立账本中实现，本版本不保存财务流水。'),
+      const Text('在独立账本中管理账户、收支、转账和余额快照。金额不会出现在首页。'),
+      const SizedBox(height: 16),
+      FilledButton(onPressed: widget.onFinance, child: const Text('打开财务账本')),
     ],
   };
 
